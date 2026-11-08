@@ -38,6 +38,7 @@ load(
     "@bazel_skylib//lib:paths.bzl",
     _paths = "paths",
 )
+load("@bazel_skylib//lib:shell.bzl", "shell")
 load(
     "//kotlin/internal:defs.bzl",
     _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE",
@@ -134,9 +135,6 @@ def create_kover_metadata_action(
     Returns:
         A depset containing the CLI argument file, instrumented sources, and coverage metadata for runfiles.
     """
-    metadata_output_name = "%s-kover_metadata.txt" % name
-    kover_output_metadata_file = ctx.actions.declare_file(metadata_output_name)
-
     instrumented_files = depset(transitive = [
         dep[InstrumentedFilesInfo].instrumented_files
         for dep in deps
@@ -148,11 +146,18 @@ def create_kover_metadata_action(
         if InstrumentedFilesInfo in dep
     ])
 
+    metadata = _write_metadata(ctx, name, instrumented_files, metadata_files, kover_output_file.short_path)
+    return depset([metadata], transitive = [instrumented_files, metadata_files])
+
+def _write_metadata(ctx, name, instrumented_files, metadata_files, report_path = None):
+    metadata = ctx.actions.declare_file("%s-kover_metadata.txt" % name)
+
     # The CLI reads one literal argument per line, relative to the test's runfiles workspace.
     args = ctx.actions.args()
     args.set_param_file_format("multiline")
     args.add("report")
-    args.add(kover_output_file.short_path)
+    if report_path:
+        args.add(report_path)
     args.add("--title")
     args.add("Code-Coverage Analysis: %s" % ctx.label)
     args.add_all(
@@ -181,9 +186,8 @@ def create_kover_metadata_action(
         before_each = "--excludeInheritedFrom",
     )
 
-    ctx.actions.write(kover_output_metadata_file, args)
-
-    return depset([kover_output_metadata_file], transitive = [instrumented_files, metadata_files])
+    ctx.actions.write(metadata, args)
+    return metadata
 
 def create_kover_runtime(ctx):
     """Creates the agent flags and files used by Kotlin test launchers.
@@ -201,4 +205,42 @@ def create_kover_runtime(ctx):
         agent = agent,
         report_runfiles = depset([args], transitive = [report_runfiles]),
         jvm_flags = get_kover_jvm_flags(agent, args),
+    )
+
+def _source_paths(src):
+    # The merger matches exec paths; the reporter reads sources from runfiles.
+    return [src.path, src.short_path]
+
+def create_kover_lcov_launcher(ctx, providers):
+    """Write the Unix test wrapper that reports Kover line coverage to Bazel."""
+    toolchain = ctx.toolchains[_TOOLCHAIN_TYPE]
+    agent = get_kover_agent_file(ctx)
+    sources = providers.instrumented_files.instrumented_files
+    jars = providers.instrumented_files.metadata_files
+    metadata = _write_metadata(ctx, ctx.label.name, sources, jars)
+    source_map = ctx.actions.declare_file(ctx.label.name + "-kover_sources.txt")
+    args = ctx.actions.args()
+    args.set_param_file_format("multiline")
+    args.add_all(sources, map_each = _source_paths)
+    ctx.actions.write(source_map, args)
+
+    child = ctx.actions.declare_file(ctx.label.name + ".kover-jvm")
+    java = ctx.toolchains["@bazel_tools//tools/jdk:runtime_toolchain_type"].java_runtime
+    ctx.actions.expand_template(
+        template = ctx.file._kover_lcov_template,
+        output = ctx.outputs.executable,
+        substitutions = {
+            "%agent%": shell.quote(agent.short_path),
+            "%child%": shell.quote(child.basename),
+            "%cli%": shell.quote(toolchain.experimental_kover_cli.short_path),
+            "%java%": shell.quote(java.java_executable_runfiles_path),
+            "%metadata%": shell.quote("@" + metadata.short_path),
+            "%sources%": shell.quote(source_map.short_path),
+            "%writer%": shell.quote(toolchain.kover_lcov_writer.short_path),
+        },
+        is_executable = True,
+    )
+    return child, depset(
+        [child, agent, metadata, source_map, toolchain.experimental_kover_cli, toolchain.kover_lcov_writer],
+        transitive = [sources, jars],
     )
