@@ -33,10 +33,15 @@ alias(
     visibility = ["//visibility:public"],
 )
 
-alias(
-    name = "kover_lcov",
-    actual = "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_deploy.jar",
+java_binary(
+    name = "kover_lcov_merger",
+    main_class = "io.bazel.kotlin.coverage.KoverLcov",
     visibility = ["//visibility:public"],
+    runtime_deps = [
+        "//kotlin/compiler:kotlin-stdlib",
+        "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_lib",
+        "@remote_coverage_tools//:all_lcov_merger_lib",
+    ],
 )
 
 alias(
@@ -59,6 +64,7 @@ java_binary(
         "//src/main/kotlin/io/bazel/kotlin/builder/cmd:ksp2_lib",
         "//src/main/kotlin/io/bazel/kotlin/builder/cmd:merge_jdeps_lib",
         "//src/main/kotlin/io/bazel/kotlin/compiler",
+        "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_lib",
         "//src/main/kotlin/io/bazel/kotlin/ksp2",
         "//src/main/kotlin/io/bazel/kotlin/plugin/jdeps:jdeps-gen-lib",
         "//src/main/kotlin/io/bazel/kotlin/plugin/jdeps:jdeps-gen-services",
@@ -76,7 +82,6 @@ release_archive(
     srcs = [":rules_kotlin.jar"],
     package_dir = "src/main/kotlin",  # explicitly set the package directory, as there are no parent release_archives.
     src_map = {
-        "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_deploy.jar": "kover_lcov.jar",
         "BUILD.release.bazel": "BUILD.bazel",
     },
     deps = [

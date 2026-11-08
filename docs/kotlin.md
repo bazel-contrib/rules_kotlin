@@ -662,6 +662,6 @@ libraries they need, and the internal compiler plugins in the embeddable dialect
 | <a id="define_kt_toolchain-target_compatible_with"></a>target_compatible_with |  <p align="center"> - </p>   |  `None` |
 | <a id="define_kt_toolchain-target_settings"></a>target_settings |  <p align="center"> - </p>   |  `None` |
 | <a id="define_kt_toolchain-builder_args"></a>builder_args |  arguments passed to the launchers of the worker binaries, ahead of the action arguments. `--jvm_flag=<flag>` passes `<flag>` to the worker JVMs, for example `["--jvm_flag=-XX:-MaxFDLimit"]` on a macOS JDK without JDK-8324577.   |  `None` |
-| <a id="define_kt_toolchain-experimental_kover_cli"></a>experimental_kover_cli |  Kover CLI JAR matching the agent. Enables LCOV line reporting for Unix JVM tests.   |  `None` |
+| <a id="define_kt_toolchain-experimental_kover_cli"></a>experimental_kover_cli |  Kover CLI JAR matching the agent. Enables LCOV line reporting for Unix JVM tests with the Kover LCOV coverage output generator.   |  `None` |
 
 

@@ -127,7 +127,6 @@ def _kotlin_toolchain_impl(ctx):
         experimental_kover_enabled = ctx.attr.experimental_kover_enabled,
         experimental_kover_agent = ctx.file.experimental_kover_agent,
         experimental_kover_cli = ctx.file.experimental_kover_cli,
-        kover_lcov_writer = ctx.file.kover_lcov_writer,
         experimental_kover_exclude = ctx.attr.experimental_kover_exclude,
         experimental_kover_exclude_annotation = ctx.attr.experimental_kover_exclude_annotation,
         experimental_kover_exclude_inherited_from = ctx.attr.experimental_kover_exclude_inherited_from,
@@ -354,10 +353,6 @@ _kt_toolchain = rule(
             doc = "Compiler options for kotlinc",
             providers = [KotlincOptions],
         ),
-        "kover_lcov_writer": attr.label(
-            default = Label("//src/main/kotlin:kover_lcov"),
-            allow_single_file = True,
-        ),
         "ksp2": attr.label(
             doc = "the KSP2 worker executable",
             default = Label("//src/main/kotlin:ksp2"),
@@ -496,7 +491,7 @@ def define_kt_toolchain(
 
     Args:
         name: the toolchain name.
-        experimental_kover_cli: Kover CLI JAR matching the agent. Enables LCOV line reporting for Unix JVM tests.
+        experimental_kover_cli: Kover CLI JAR matching the agent. Enables LCOV line reporting for Unix JVM tests with the Kover LCOV coverage output generator.
         experimental_build_tools_api: `True` enables the Build Tools API compilation for the
             toolchain. Unset, it is `True` when `btapi_runtime` is set and `False` otherwise.
             `False` keeps the legacy invocation until the build setting turns the Build Tools

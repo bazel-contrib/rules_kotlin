@@ -110,6 +110,7 @@ class BazelIntegrationTestRunner : BazelIntegrationTestBase() {
         }
           .also { testTargets ->
             if (testTargets.isNotEmpty()) {
+              val isKoverExample = workspace.fileName.toString() == "kover"
               val coverageTargets = testTargets
                 .filter { !isWindows || it.startsWith("kt_jvm_test rule ") }
                 .map { it.substringAfterLast(' ') }
@@ -127,7 +128,7 @@ class BazelIntegrationTestRunner : BazelIntegrationTestBase() {
               } else if (isWindows && version < Version.of(8, 5)) {
                 // bazelbuild/bazel#26603 added native Windows coverage support in Bazel 8.5.
                 println("Skipping Windows coverage: the native test wrapper requires Bazel 8.5 or newer.")
-              } else if (isWindows && workspace.fileName.toString() == "kover") {
+              } else if (isWindows && isKoverExample) {
                 // TODO: Fix coverage for the Kover example on Windows.
                 println("Skipping Kover coverage on Windows integration runs.")
               } else {
@@ -151,7 +152,7 @@ class BazelIntegrationTestRunner : BazelIntegrationTestBase() {
                   "coverage",
                   *commandFlags,
                   "--test_output=errors",
-                  "--instrument_test_targets",
+                  if (isKoverExample) "--noinstrument_test_targets" else "--instrument_test_targets",
                   "--instrumentation_filter=^//",
                   "--combined_report=lcov",
                   *coverageTargets,

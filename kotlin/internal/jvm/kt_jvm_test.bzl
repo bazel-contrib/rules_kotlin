@@ -83,11 +83,14 @@ def _process_test_launcher(context):
     coverage_inputs = []
     coverage_jvm_flags = []
     child = None
+    instrumented_files = providers.instrumented_files
 
     if ctx.configuration.coverage_enabled:
         # The LCOV wrapper is a shell script, so Windows keeps the agent-only report.
         if _is_kover_enabled(ctx) and ctx.toolchains[_TOOLCHAIN_TYPE].experimental_kover_cli and not is_windows(ctx):
-            child, coverage_runfiles = _create_kover_lcov_launcher(ctx, providers)
+            if ctx.attr._lcov_merger.label != Label("//src/main/kotlin:kover_lcov_merger"):
+                fail("Kover LCOV requires --coverage_output_generator=@rules_kotlin//src/main/kotlin:kover_lcov_merger")
+            child, coverage_runfiles, instrumented_files = _create_kover_lcov_launcher(ctx, providers)
         elif _is_kover_enabled(ctx):
             runtime = _create_kover_runtime(ctx)
             coverage_jvm_flags = runtime.jvm_flags
@@ -129,6 +132,7 @@ def _process_test_launcher(context):
         name = "TestLauncherProcessor",
         value = struct(
             executable = launcher_result.executable,
+            instrumented_files = instrumented_files,
             transitive_files = depset(
                 order = "default",
                 transitive = [runtime_jars, coverage_runfiles, depset(launcher_result.coverage_metadata), java_runtime.files],
@@ -141,9 +145,10 @@ def finalize(context):
     """Assemble the kt_jvm_test providers: DefaultInfo with the launcher plus TestEnvironment."""
     ctx = context.ctx
     launcher = context.outputs["TestLauncherProcessor"]
+    compiled = context.outputs["JvmCompileProcessor"]
     return _make_providers(
         ctx,
-        context.outputs["JvmCompileProcessor"],
+        struct(java = compiled.java, kt = compiled.kt, instrumented_files = launcher.instrumented_files),
         context.outputs["DepsProcessor"],
         launcher.transitive_files,
         launcher.executable,
