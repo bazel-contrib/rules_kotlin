@@ -29,6 +29,12 @@ alias(
     actual = ":worker",
 )
 
+filegroup(
+    name = "kover_lcov",
+    srcs = ["kover_lcov.jar"],
+    visibility = ["//visibility:public"],
+)
+
 alias(
     name = "ksp2_worker",
     actual = ":worker",

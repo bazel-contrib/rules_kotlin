@@ -34,6 +34,12 @@ alias(
 )
 
 alias(
+    name = "kover_lcov",
+    actual = "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_deploy.jar",
+    visibility = ["//visibility:public"],
+)
+
+alias(
     name = "ksp2",
     actual = "//src/main/kotlin/io/bazel/kotlin/builder/cmd:ksp2",
     visibility = ["//visibility:public"],
@@ -70,6 +76,7 @@ release_archive(
     srcs = [":rules_kotlin.jar"],
     package_dir = "src/main/kotlin",  # explicitly set the package directory, as there are no parent release_archives.
     src_map = {
+        "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_deploy.jar": "kover_lcov.jar",
         "BUILD.release.bazel": "BUILD.bazel",
     },
     deps = [
