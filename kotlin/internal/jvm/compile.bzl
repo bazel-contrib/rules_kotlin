@@ -1227,7 +1227,7 @@ def _run_remaining_compile(prep, kapt_result, ksp_result):
         source_attributes = ["srcs"],
         dependency_attributes = ["associates", "deps", "exports", "runtime_deps", "data"],
         extensions = ["kt", "java"],
-        metadata_files = [output_jar] if ctx.coverage_instrumented() else [],
+        metadata_files = [output_jar] if ctx.coverage_instrumented() and _is_kover_enabled(ctx) else [],
     )
 
     return struct(
