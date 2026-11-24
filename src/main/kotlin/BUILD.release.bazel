@@ -76,7 +76,6 @@ java_binary(
         "-D@rules_kotlin...jdeps-gen=$(rlocationpath //src/main/kotlin:jdeps-gen)",
         "-D@rules_kotlin...compiler=$(rlocationpath //src/main/kotlin/io/bazel/kotlin/compiler)",
         "-D@rules_kotlin..kotlin.compiler.kotlin-reflect=$(rlocationpath //kotlin/compiler:kotlin-reflect)",
-        "-XX:-MaxFDLimit",
     ],
     main_class = "io.bazel.kotlin.builder.cmd.Build",
     visibility = ["//visibility:public"],
@@ -90,9 +89,6 @@ java_binary(
 
 java_binary(
     name = "jdeps_merger",
-    jvm_flags = [
-        "-XX:-MaxFDLimit",
-    ],
     main_class = "io.bazel.kotlin.builder.cmd.MergeJdepsMain",
     visibility = ["//visibility:public"],
     runtime_deps = [":jdeps_merger_worker"] + KOTLIN_STDLIBS,
@@ -100,9 +96,6 @@ java_binary(
 
 java_binary(
     name = "ksp2",
-    jvm_flags = [
-        "-XX:-MaxFDLimit",
-    ],
     main_class = "io.bazel.kotlin.builder.cmd.Ksp2",
     visibility = ["//visibility:public"],
     runtime_deps = [":ksp2_worker"] + KOTLIN_STDLIBS,

@@ -94,7 +94,7 @@ def _kotlin_toolchain_impl(ctx):
         debug = ctx.attr.debug,
         jvm_target = ctx.attr.jvm_target,
         kotlinbuilder = ctx.attr.kotlinbuilder,
-        builder_args = [],
+        builder_args = ctx.attr.builder_args,
         jdeps_merger = ctx.attr.jdeps_merger,
         ksp2 = ctx.attr.ksp2,
         ksp2_invoker = ctx.attr.ksp2_invoker,
@@ -170,6 +170,12 @@ _kt_toolchain = rule(
             release.""",
             providers = [BtapiRuntimeInfo],
             cfg = "exec",
+        ),
+        "builder_args": attr.string_list(
+            doc = """Arguments passed to the launchers of the worker binaries (the Kotlin builder, the
+            jdeps merger and KSP2), ahead of the action arguments. `--jvm_flag=<flag>` passes `<flag>`
+            to their JVM.""",
+            default = [],
         ),
         "debug": attr.string_list(
             doc = """Debugging tags passed to the builder. Two tags are supported. `timings` will cause the builder to
@@ -461,7 +467,8 @@ def define_kt_toolchain(
         jacocorunner = None,
         exec_compatible_with = None,
         target_compatible_with = None,
-        target_settings = None):
+        target_settings = None,
+        builder_args = None):
     """Define the Kotlin toolchain.
 
     The legacy invocation runs the compiler of the bundled CLI distribution. When the Build Tools
@@ -482,6 +489,9 @@ def define_kt_toolchain(
             extension tag `btapi_impl_version` declares. A runtime built on either with `base`
             replaces single artifacts. A runtime is an explicit choice of the Build Tools API
             compilation, see `experimental_build_tools_api`.
+        builder_args: arguments passed to the launchers of the worker binaries, ahead of the
+            action arguments. `--jvm_flag=<flag>` passes `<flag>` to the worker JVMs, for example
+            `["--jvm_flag=-XX:-MaxFDLimit"]` on a macOS JDK without JDK-8324577.
         **kwargs: see the attributes of the toolchain rule.
     """
     impl_name = name + "_impl"
@@ -505,6 +515,7 @@ def define_kt_toolchain(
         language_version = language_version,
         api_version = api_version,
         jvm_target = jvm_target,
+        builder_args = builder_args,
         debug = _DEBUG_SELECT,
         experimental_use_abi_jars = select({
             _EXPERIMENTAL_USE_ABI_JARS: True,
