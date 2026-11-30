@@ -33,6 +33,7 @@ import static io.bazel.kotlin.builder.KotlinJvmTestBuilder.KOTLIN_STDLIB;
 @RunWith(JUnit4.class)
 public class KotlinBuilderJvmBtaTest {
     private static final KotlinJvmTestBuilder ctx = new KotlinJvmTestBuilder();
+    private static final Dep THROWING_PLUGIN = Dep.fromLabel(":ThrowingCompilerPlugin.jar");
 
     @Test
     public void testSimpleKotlinCompile() {
@@ -313,4 +314,21 @@ public class KotlinBuilderJvmBtaTest {
                 lines -> assertThat(String.join("\n", lines)).contains("HexFormat"));
     }
 
+    @Test
+    public void testCompilerPluginExceptionIsReported() {
+        // The test plugin throws after codegen. The compiler reports the exception as an
+        // EXCEPTION-severity message, which the Build Tools API implementation logs together with
+        // its API version. That lookup needs kotlin-tooling-core in the runtime classloader.
+        ctx.runFailingCompileTaskAndValidateOutput(
+                () -> ctx.runCompileTask(
+                        c -> {
+                            c.useBuildToolsApi();
+                            c.compileKotlin();
+                            c.addSource("AClass.kt", "package something;", "class AClass{}");
+                            c.addCompilerPlugin(ThrowingCompilerPlugin.ID, THROWING_PLUGIN);
+                            c.outputJar();
+                            c.outputJdeps();
+                        }),
+                lines -> assertThat(String.join("\n", lines)).contains(ThrowingCompilerPlugin.MESSAGE));
+    }
 }

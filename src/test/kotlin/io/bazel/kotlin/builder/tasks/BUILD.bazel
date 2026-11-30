@@ -13,6 +13,7 @@
 # limitations under the License.
 
 load("@rules_java//java:defs.bzl", "java_library")
+load("//kotlin:jvm.bzl", "kt_jvm_library")
 load("//src/test/kotlin/io/bazel/kotlin:defs.bzl", "kt_rules_test")
 
 java_library(
@@ -28,6 +29,16 @@ java_library(
     name = "JdepsParserTestFixtures2",
     testonly = True,
     srcs = glob(["testFixtures2/*.java"]),
+)
+
+# A compiler plugin that fails the compilation after codegen, for the test of the exception report.
+kt_jvm_library(
+    name = "ThrowingCompilerPlugin",
+    testonly = True,
+    srcs = ["jvm/ThrowingCompilerPlugin.kt"],
+    resource_strip_prefix = "src/test/kotlin/io/bazel/kotlin/builder/tasks/jvm/throwingCompilerPluginResources",
+    resources = ["jvm/throwingCompilerPluginResources/META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar"],
+    deps = ["//kotlin/compiler:kotlin-compiler"],
 )
 
 kt_rules_test(
@@ -81,7 +92,9 @@ kt_rules_test(
     data = [
         "auto_value",
         "auto_value_annotations",
+        ":ThrowingCompilerPlugin.jar",
     ],
+    deps = [":ThrowingCompilerPlugin"],
 )
 
 kt_rules_test(
