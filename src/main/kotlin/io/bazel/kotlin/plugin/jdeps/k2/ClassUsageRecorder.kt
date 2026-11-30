@@ -1,5 +1,6 @@
 package io.bazel.kotlin.plugin.jdeps.k2
 
+import io.bazel.kotlin.builder.utils.jars.SourceDependencies
 import org.jetbrains.kotlin.KtSourceFile
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.declarations.utils.sourceElement
@@ -33,21 +34,18 @@ internal class SourceJars {
  * @param classpath the classpath of the compilation, which the jar of a class resolves to.
  */
 class ClassUsageRecorder(
-  classpath: List<String>,
+  private val classpath: List<String>,
 ) {
-  internal val jarsBySource = linkedMapOf<String, SourceJars>()
+  private val jarsBySource = linkedMapOf<String, SourceJars>()
 
-  // Create mapping from canonical paths to original classpath paths
-  private val canonicalToClasspath = createCanonicalToClasspathMap(classpath)
-
-  // Sources share most of their jars: resolve each jar once.
-  private val classpathJars = hashMapOf<String, String>()
+  // Sources share most of their jars: one String per jar.
+  private val jars = hashMapOf<String, String>()
 
   /**
-   * The classpath entries of the classes resolved so far, by the class's location. The entry is
-   * empty for a class not loaded from a jar.
+   * The jars of the classes recorded so far, by the binary class. The jar is empty for a class
+   * not loaded from a jar.
    */
-  private val classpathJarsByClass = hashMapOf<String, String>()
+  private val jarsByClass = hashMapOf<String, String>()
 
   /**
    * The source file of the last recorded usage. The checkers record the usages of one file after
@@ -136,7 +134,7 @@ class ClassUsageRecorder(
   }
 
   private fun addFile(
-    path: String,
+    binaryClass: String,
     isExplicit: Boolean,
     context: CheckerContext,
   ) {
@@ -147,7 +145,7 @@ class ClassUsageRecorder(
       lastSourceFile = sourceFile
       lastJars = jars
     }
-    val jar = classpathJarsByClass.getOrPut(path) { classpathJarOf(path).orEmpty() }
+    val jar = jarsByClass.getOrPut(binaryClass) { jarOf(binaryClass).orEmpty() }
     if (jar.isEmpty()) {
       return
     }
@@ -182,16 +180,36 @@ class ClassUsageRecorder(
     return mapping
   }
 
-  /**
-   * The classpath entry of the jar a class is loaded from, or null if it is not loaded from a jar.
-   * Uses the canonical-to-classpath mapping to preserve original classpath paths.
-   */
-  private fun classpathJarOf(classPath: String): String? {
-    val jarPath = classPath.substringBefore("!/")
+  /** The jar a class is loaded from, or null if it is not loaded from a jar. */
+  private fun jarOf(binaryClass: String): String? {
+    val jarPath = binaryClass.substringBefore("!/")
     if (!jarPath.endsWith(".jar")) {
       return null
     }
-    return classpathJars.getOrPut(jarPath) {
+    return jars.getOrPut(jarPath) { jarPath }
+  }
+
+  /**
+   * The classpath entries of the jars each analyzed source uses, by the source's path. The jars
+   * are resolved once, here, so a compilation that fails earlier resolves nothing.
+   */
+  internal fun dependenciesBySource(): Map<String, SourceDependencies> {
+    val classpathEntries = classpathEntries()
+    return jarsBySource.mapValues { (_, jars) ->
+      SourceDependencies(
+        jars.explicit.mapTo(linkedSetOf()) { classpathEntries.getValue(it) },
+        jars.implicit.mapTo(linkedSetOf()) { classpathEntries.getValue(it) },
+      )
+    }
+  }
+
+  /**
+   * The classpath entry of each recorded jar, by the jar. Uses the canonical-to-classpath mapping
+   * to preserve original classpath paths.
+   */
+  private fun classpathEntries(): Map<String, String> {
+    val canonicalToClasspath = createCanonicalToClasspathMap(classpath)
+    return jars.keys.associateWith { jarPath ->
       // Canonicalize for lookup so K2's forward-slash paths match classpath entries on Windows.
       canonicalToClasspath[canonicalizePath(jarPath)] ?: jarPath
     }

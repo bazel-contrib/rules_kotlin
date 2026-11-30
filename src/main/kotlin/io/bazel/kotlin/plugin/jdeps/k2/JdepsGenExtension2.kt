@@ -1,6 +1,5 @@
 package io.bazel.kotlin.plugin.jdeps.k2
 
-import io.bazel.kotlin.builder.utils.jars.SourceDependencies
 import io.bazel.kotlin.builder.utils.jars.SourceDependenciesFile
 import io.bazel.kotlin.plugin.jdeps.JdepsGenConfigurationKeys
 import org.jetbrains.kotlin.codegen.ClassFileFactory
@@ -19,11 +18,6 @@ internal class JdepsGenExtension2(
    */
   override fun finalizeClassFactory(factory: ClassFileFactory) {
     val output = configuration.getNotNull(JdepsGenConfigurationKeys.OUTPUT)
-    SourceDependenciesFile.append(
-      Paths.get(output),
-      classUsageRecorder.jarsBySource.mapValues { (_, jars) ->
-        SourceDependencies(jars.explicit, jars.implicit)
-      },
-    )
+    SourceDependenciesFile.append(Paths.get(output), classUsageRecorder.dependenciesBySource())
   }
 }
