@@ -37,7 +37,30 @@ class JdepsMerger {
       IGNORE_JARS("--ignore_jars"),
     }
 
-    private fun normalizedPath(path: String): Path = Paths.get(path).toAbsolutePath().normalize()
+    /**
+     * Returns a key under which every spelling of one jar's path compares equal. The jdeps
+     * written by another action and the arguments of this one can name the same jar relative to
+     * the execroot or absolutely under a sandbox, with redundant segments, and with or without
+     * path mapping, which replaces the configuration segment of an output path with "cfg".
+     */
+    private fun jarKey(path: String): String {
+      val normalized = Paths.get(path).normalize()
+      // Look for bazel-out in the path as given: the working directory can itself lie below one.
+      val segments = normalized.map(Path::toString)
+      val outputRoot = segments.indexOf("bazel-out")
+      if (outputRoot < 0) {
+        return normalized.toAbsolutePath().toString()
+      }
+      // Drop the execroot, which differs between sandboxes, and the configuration segment, which
+      // precedes "bin" both in bazel-out/<cfg>/bin and in the sibling repository layout's
+      // bazel-out/<repo>/<cfg>/bin.
+      val output = segments.subList(outputRoot, segments.size).toMutableList()
+      val bin = output.indexOf("bin")
+      if (bin >= 2) {
+        output[bin - 1] = "*"
+      }
+      return output.joinToString("/")
+    }
 
     fun merge(
       ctx: WorkerContext.TaskContext,
@@ -51,9 +74,9 @@ class JdepsMerger {
       rootBuilder.success = false
       rootBuilder.ruleLabel = label
 
-      // Compare normalized absolute paths: the jdeps and the arguments can spell the same jar
-      // differently, and a missed jar is read below although it is not an input of the action.
-      val ignoredPaths = ignoreJars.mapTo(mutableSetOf(), ::normalizedPath)
+      // A jar missed here because of a different spelling would be read below although it is not
+      // an input of the action.
+      val ignoredKeys = ignoreJars.mapTo(mutableSetOf(), ::jarKey)
       val dependencyMap = sortedMapOf<String, Deps.Dependency>()
       inputs.forEach { input ->
         BufferedInputStream(Paths.get(input).toFile().inputStream()).use {
@@ -62,7 +85,7 @@ class JdepsMerger {
           // dependencies, whichever input jdeps names them.
           deps
             .getDependencyList()
-            .filterNot { ignoredPaths.isNotEmpty() && normalizedPath(it.path) in ignoredPaths }
+            .filterNot { ignoredKeys.isNotEmpty() && jarKey(it.path) in ignoredKeys }
             .forEach {
               val dependency = dependencyMap.get(it.path)
               // Replace dependency if it has a stronger kind than one we encountered before.
