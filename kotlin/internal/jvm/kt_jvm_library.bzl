@@ -18,10 +18,10 @@ load("//kotlin/internal:defs.bzl", _KtJvmInfo = "KtJvmInfo")
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
+    _export_compile_processor = "export_compile_processor",
+    _export_prepare_processor = "export_prepare_processor",
     _kapt_processor = "kapt_processor",
     _ksp_processor = "ksp_processor",
-    _make_compile_processor = "make_compile_processor",
-    _make_prepare_processor = "make_prepare_processor",
     _make_providers = "make_providers",
     _process_deps = "process_deps",
 )
@@ -45,12 +45,16 @@ def finalize(context):
         runfiles_targets = context.outputs["DepsProcessor"],
     )
 
+def _prepare(context):
+    """Binds `kt_jvm_library` as the rule kind for the `CompilePreparationProcessor` stage."""
+    return _export_prepare_processor(context, "kt_jvm_library")
+
 PROCESSORS = dict(
     DepsProcessor = _process_deps,
-    CompilePreparationProcessor = _make_prepare_processor("kt_jvm_library", export_only = True),
+    CompilePreparationProcessor = _prepare,
     KaptProcessor = _kapt_processor,
     KspProcessor = _ksp_processor,
-    JvmCompileProcessor = _make_compile_processor(export_only = True),
+    JvmCompileProcessor = _export_compile_processor,
 )
 
 _PROCESSING_PIPELINE = _processing_pipeline.make_processing_pipeline(

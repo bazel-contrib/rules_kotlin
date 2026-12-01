@@ -16,12 +16,12 @@
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
+    _compile_processor = "compile_processor",
     _expand_env = "expand_env",
     _kapt_processor = "kapt_processor",
     _ksp_processor = "ksp_processor",
-    _make_compile_processor = "make_compile_processor",
-    _make_prepare_processor = "make_prepare_processor",
     _make_providers = "make_providers",
+    _prepare_processor = "prepare_processor",
     _process_deps = "process_deps",
     _write_launcher_action = "write_launcher_action",
 )
@@ -90,12 +90,16 @@ def finalize(context):
         ),
     )
 
+def _prepare(context):
+    """Binds `kt_jvm_binary` as the rule kind for the `CompilePreparationProcessor` stage."""
+    return _prepare_processor(context, "kt_jvm_binary")
+
 PROCESSORS = dict(
     DepsProcessor = _process_deps,
-    CompilePreparationProcessor = _make_prepare_processor("kt_jvm_binary"),
+    CompilePreparationProcessor = _prepare,
     KaptProcessor = _kapt_processor,
     KspProcessor = _ksp_processor,
-    JvmCompileProcessor = _make_compile_processor(),
+    JvmCompileProcessor = _compile_processor,
     LauncherProcessor = _process_binary_launcher,
 )
 

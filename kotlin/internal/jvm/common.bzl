@@ -13,7 +13,7 @@
 # limitations under the License.
 """Shared helpers for the Kotlin/JVM processing pipelines.
 
-`make_`-prefixed factories take an `export_only` variant arg; plain-function stages don't."""
+`export_`-prefixed stages are the export-only variants (kt_jvm_library): they short-circuit when the rule has no srcs/resources."""
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load(
@@ -31,22 +31,22 @@ load(
 )
 load("//src/main/starlark/core/pipeline:pipeline.bzl", _ProviderInfo = "ProviderInfo")
 
-def make_prepare_processor(rule_kind, export_only = False):
-    """Builds the `CompilePreparationProcessor` stage; skips `prepare_compile_inputs` for an empty prep when `export_only` and the rule is export-only-inactive."""
+def _prepare_result(prep):
+    return _ProviderInfo(
+        name = "CompilePreparationProcessor",
+        value = prep,
+        runfiles = None,
+    )
 
-    def _process_prepare(context):
-        ctx = context.ctx
-        if export_only and _compile.is_export_only_inactive(ctx):
-            prep = _compile.export_only_empty_prep()
-        else:
-            prep = _compile.prepare_compile_inputs(ctx, rule_kind)
-        return _ProviderInfo(
-            name = "CompilePreparationProcessor",
-            value = prep,
-            runfiles = None,
-        )
+def prepare_processor(context, rule_kind):
+    """Runs the `CompilePreparationProcessor` stage: resolves the shared `prep` for `rule_kind`."""
+    return _prepare_result(_compile.prepare_compile_inputs(context.ctx, rule_kind))
 
-    return _process_prepare
+def export_prepare_processor(context, rule_kind):
+    """Export-only `CompilePreparationProcessor`: an empty `prep` when the rule is export-only-inactive, else as `prepare_processor`."""
+    if _compile.is_export_only_inactive(context.ctx):
+        return _prepare_result(_compile.export_only_empty_prep())
+    return prepare_processor(context, rule_kind)
 
 def kapt_processor(context):
     """Runs the `KaptProcessor` stage off the shared `prep`; result fields are always present, None when ungated."""
@@ -66,29 +66,36 @@ def ksp_processor(context):
         runfiles = None,
     )
 
-def make_compile_processor(export_only = False):
-    """Builds the `JvmCompileProcessor` stage; folds the prep/kapt/ksp results, or emits export-only providers when inactive."""
+def _compile_result(providers):
+    return _ProviderInfo(
+        name = "JvmCompileProcessor",
+        value = providers,
+        runfiles = None,
+    )
 
-    def _process_compile(context):
-        prep = context.outputs["CompilePreparationProcessor"]
-        if export_only and _compile.is_export_only_inactive(context.ctx):
-            providers = _compile.export_only_providers(
-                ctx = context.ctx,
-                actions = context.ctx.actions,
-                outputs = context.ctx.outputs,
-                attr = context.ctx.attr,
-            )
-        else:
-            kapt_result = context.outputs["KaptProcessor"]
-            ksp_result = context.outputs["KspProcessor"]
-            providers = _compile.run_remaining_compile(prep, kapt_result, ksp_result)
-        return _ProviderInfo(
-            name = "JvmCompileProcessor",
-            value = providers,
-            runfiles = None,
-        )
+def compile_processor(context):
+    """Runs the `JvmCompileProcessor` stage: folds the prep/kapt/ksp results into providers."""
+    return _compile_result(_compile.run_remaining_compile(
+        context.outputs["CompilePreparationProcessor"],
+        context.outputs["KaptProcessor"],
+        context.outputs["KspProcessor"],
+    ))
 
-    return _process_compile
+def export_compile_processor(context):
+    """Export-only `JvmCompileProcessor`: emits export-only providers when the rule is export-only-inactive, else as `compile_processor`.
+
+    Returns:
+        The `JvmCompileProcessor` ProviderInfo.
+    """
+    ctx = context.ctx
+    if _compile.is_export_only_inactive(ctx):
+        return _compile_result(_compile.export_only_providers(
+            ctx = ctx,
+            actions = ctx.actions,
+            outputs = ctx.outputs,
+            attr = ctx.attr,
+        ))
+    return compile_processor(context)
 
 def process_deps(context):
     """Collect the deps, exports, runtime_deps and data targets that contribute runfiles."""

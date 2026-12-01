@@ -17,13 +17,13 @@ load("//kotlin/internal:defs.bzl", _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE")
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
+    _compile_processor = "compile_processor",
     _expand_env = "expand_env",
     _infer_test_class = "infer_test_class",
     _kapt_processor = "kapt_processor",
     _ksp_processor = "ksp_processor",
-    _make_compile_processor = "make_compile_processor",
-    _make_prepare_processor = "make_prepare_processor",
     _make_providers = "make_providers",
+    _prepare_processor = "prepare_processor",
     _process_deps = "process_deps",
     _write_launcher_action = "write_launcher_action",
 )
@@ -140,12 +140,16 @@ def finalize(context):
         testing.TestEnvironment(environment = _expand_env(ctx), inherited_environment = ctx.attr.env_inherit),
     )
 
+def _prepare(context):
+    """Binds `kt_jvm_test` as the rule kind for the `CompilePreparationProcessor` stage."""
+    return _prepare_processor(context, "kt_jvm_test")
+
 PROCESSORS = dict(
     DepsProcessor = _process_deps,
-    CompilePreparationProcessor = _make_prepare_processor("kt_jvm_test"),
+    CompilePreparationProcessor = _prepare,
     KaptProcessor = _kapt_processor,
     KspProcessor = _ksp_processor,
-    JvmCompileProcessor = _make_compile_processor(),
+    JvmCompileProcessor = _compile_processor,
     TestLauncherProcessor = _process_test_launcher,
 )
 
