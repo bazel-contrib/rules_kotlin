@@ -18,10 +18,13 @@ load("//kotlin/internal:defs.bzl", _KtJvmInfo = "KtJvmInfo")
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
+    _export_compile_processor = "export_compile_processor",
+    _export_prepare_processor = "export_prepare_processor",
+    _kapt_processor = "kapt_processor",
+    _ksp_processor = "ksp_processor",
     _make_providers = "make_providers",
     _process_deps = "process_deps",
 )
-load("//kotlin/internal/jvm:compile.bzl", _compile = "compile")
 load(
     "//kotlin/internal/jvm:rule.bzl",
     _COMMON_OUTPUTS = "COMMON_OUTPUTS",
@@ -29,26 +32,10 @@ load(
 )
 load(
     "//src/main/starlark/core/pipeline:pipeline.bzl",
-    _ProviderInfo = "ProviderInfo",
     _processing_pipeline = "processing_pipeline",
 )
 
 _ATTRS = _attrs.lib_common_attr
-
-def _process_compile(context):
-    """Run the JVM compile engine for the library, or emit export-only providers when it has no jar."""
-    ctx = context.ctx
-    providers = _compile.kt_jvm_produce_jar_actions(ctx, "kt_jvm_library") if ctx.attr.srcs or ctx.attr.resources or ctx.attr.resource_jars else _compile.export_only_providers(
-        ctx = ctx,
-        actions = ctx.actions,
-        outputs = ctx.outputs,
-        attr = ctx.attr,
-    )
-    return _ProviderInfo(
-        name = "JvmCompileProcessor",
-        value = providers,
-        runfiles = None,
-    )
 
 def finalize(context):
     """Assemble the kt_jvm_library providers from the accumulated processor results."""
@@ -58,9 +45,16 @@ def finalize(context):
         runfiles_targets = context.outputs["DepsProcessor"],
     )
 
+def _prepare(context):
+    """Binds `kt_jvm_library` as the rule kind for the `CompilePreparationProcessor` stage."""
+    return _export_prepare_processor(context, "kt_jvm_library")
+
 PROCESSORS = dict(
     DepsProcessor = _process_deps,
-    JvmCompileProcessor = _process_compile,
+    CompilePreparationProcessor = _prepare,
+    KaptProcessor = _kapt_processor,
+    KspProcessor = _ksp_processor,
+    JvmCompileProcessor = _export_compile_processor,
 )
 
 _PROCESSING_PIPELINE = _processing_pipeline.make_processing_pipeline(

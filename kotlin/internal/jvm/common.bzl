@@ -11,13 +11,16 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Shared helpers for the Kotlin/JVM processing pipelines."""
+"""Shared helpers for the Kotlin/JVM processing pipelines.
+
+`export_`-prefixed stages are the export-only variants (kt_jvm_library): they short-circuit when the rule has no srcs/resources."""
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load(
     "//kotlin/internal:defs.bzl",
     _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE",
 )
+load("//kotlin/internal/jvm:compile.bzl", _compile = "compile")
 load("//kotlin/internal/jvm:kover.bzl", _is_kover_enabled = "is_kover_enabled")
 load(
     "//src/main/starlark/core/compile:common.bzl",
@@ -27,6 +30,72 @@ load(
     "is_windows",
 )
 load("//src/main/starlark/core/pipeline:pipeline.bzl", _ProviderInfo = "ProviderInfo")
+
+def _prepare_result(prep):
+    return _ProviderInfo(
+        name = "CompilePreparationProcessor",
+        value = prep,
+        runfiles = None,
+    )
+
+def prepare_processor(context, rule_kind):
+    """Runs the `CompilePreparationProcessor` stage: resolves the shared `prep` for `rule_kind`."""
+    return _prepare_result(_compile.prepare_compile_inputs(context.ctx, rule_kind))
+
+def export_prepare_processor(context, rule_kind):
+    """Export-only `CompilePreparationProcessor`: an empty `prep` when the rule is export-only-inactive, else as `prepare_processor`."""
+    if _compile.is_export_only_inactive(context.ctx):
+        return _prepare_result(_compile.export_only_empty_prep())
+    return prepare_processor(context, rule_kind)
+
+def kapt_processor(context):
+    """Runs the `KaptProcessor` stage off the shared `prep`; result fields are always present, None when ungated."""
+    prep = context.outputs["CompilePreparationProcessor"]
+    return _ProviderInfo(
+        name = "KaptProcessor",
+        value = _compile.phase_kapt(prep),
+        runfiles = None,
+    )
+
+def ksp_processor(context):
+    """Runs the `KspProcessor` stage off the shared `prep`; result fields are always present, None when ungated."""
+    prep = context.outputs["CompilePreparationProcessor"]
+    return _ProviderInfo(
+        name = "KspProcessor",
+        value = _compile.phase_ksp(prep),
+        runfiles = None,
+    )
+
+def _compile_result(providers):
+    return _ProviderInfo(
+        name = "JvmCompileProcessor",
+        value = providers,
+        runfiles = None,
+    )
+
+def compile_processor(context):
+    """Runs the `JvmCompileProcessor` stage: folds the prep/kapt/ksp results into providers."""
+    return _compile_result(_compile.run_remaining_compile(
+        context.outputs["CompilePreparationProcessor"],
+        context.outputs["KaptProcessor"],
+        context.outputs["KspProcessor"],
+    ))
+
+def export_compile_processor(context):
+    """Export-only `JvmCompileProcessor`: emits export-only providers when the rule is export-only-inactive, else as `compile_processor`.
+
+    Returns:
+        The `JvmCompileProcessor` ProviderInfo.
+    """
+    ctx = context.ctx
+    if _compile.is_export_only_inactive(ctx):
+        return _compile_result(_compile.export_only_providers(
+            ctx = ctx,
+            actions = ctx.actions,
+            outputs = ctx.outputs,
+            attr = ctx.attr,
+        ))
+    return compile_processor(context)
 
 def process_deps(context):
     """Collect the deps, exports, runtime_deps and data targets that contribute runfiles."""

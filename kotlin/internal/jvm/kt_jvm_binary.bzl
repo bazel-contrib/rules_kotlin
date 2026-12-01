@@ -16,12 +16,15 @@
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
+    _compile_processor = "compile_processor",
     _expand_env = "expand_env",
+    _kapt_processor = "kapt_processor",
+    _ksp_processor = "ksp_processor",
     _make_providers = "make_providers",
+    _prepare_processor = "prepare_processor",
     _process_deps = "process_deps",
     _write_launcher_action = "write_launcher_action",
 )
-load("//kotlin/internal/jvm:compile.bzl", _compile = "compile")
 load(
     "//kotlin/internal/jvm:rule.bzl",
     _COMMON_OUTPUTS = "COMMON_OUTPUTS",
@@ -41,15 +44,6 @@ _ATTRS = _utils.add_dicts(_attrs.runnable_common_attr, {
         mandatory = True,
     ),
 })
-
-def _process_binary_compile(context):
-    """Run the JVM compile engine for the binary with rule_kind "kt_jvm_binary"."""
-    ctx = context.ctx
-    return _ProviderInfo(
-        name = "JvmCompileProcessor",
-        value = _compile.kt_jvm_produce_jar_actions(ctx, "kt_jvm_binary"),
-        runfiles = None,
-    )
 
 def _process_binary_launcher(context):
     """Build the binary launcher and collect its executable and runtime-jar runfiles."""
@@ -96,9 +90,16 @@ def finalize(context):
         ),
     )
 
+def _prepare(context):
+    """Binds `kt_jvm_binary` as the rule kind for the `CompilePreparationProcessor` stage."""
+    return _prepare_processor(context, "kt_jvm_binary")
+
 PROCESSORS = dict(
     DepsProcessor = _process_deps,
-    JvmCompileProcessor = _process_binary_compile,
+    CompilePreparationProcessor = _prepare,
+    KaptProcessor = _kapt_processor,
+    KspProcessor = _ksp_processor,
+    JvmCompileProcessor = _compile_processor,
     LauncherProcessor = _process_binary_launcher,
 )
 

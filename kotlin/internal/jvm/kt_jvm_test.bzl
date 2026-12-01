@@ -17,13 +17,16 @@ load("//kotlin/internal:defs.bzl", _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE")
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
+    _compile_processor = "compile_processor",
     _expand_env = "expand_env",
     _infer_test_class = "infer_test_class",
+    _kapt_processor = "kapt_processor",
+    _ksp_processor = "ksp_processor",
     _make_providers = "make_providers",
+    _prepare_processor = "prepare_processor",
     _process_deps = "process_deps",
     _write_launcher_action = "write_launcher_action",
 )
-load("//kotlin/internal/jvm:compile.bzl", _compile = "compile")
 load(
     "//kotlin/internal/jvm:kover.bzl",
     _create_kover_runtime = "create_kover_runtime",
@@ -64,15 +67,6 @@ _ATTRS = _utils.add_dicts(_attrs.runnable_common_attr, {
         default = Label("@bazel_tools//tools/test/CoverageOutputGenerator/java/com/google/devtools/coverageoutputgenerator:Main"),
     ),
 })
-
-def _process_test_compile(context):
-    """Run the JVM compile engine for the test with rule_kind "kt_jvm_test"."""
-    ctx = context.ctx
-    return _ProviderInfo(
-        name = "JvmCompileProcessor",
-        value = _compile.kt_jvm_produce_jar_actions(ctx, "kt_jvm_test"),
-        runfiles = None,
-    )
 
 def _process_test_launcher(context):
     """Build the coverage-instrumented test launcher and collect its runfiles."""
@@ -146,9 +140,16 @@ def finalize(context):
         testing.TestEnvironment(environment = _expand_env(ctx), inherited_environment = ctx.attr.env_inherit),
     )
 
+def _prepare(context):
+    """Binds `kt_jvm_test` as the rule kind for the `CompilePreparationProcessor` stage."""
+    return _prepare_processor(context, "kt_jvm_test")
+
 PROCESSORS = dict(
     DepsProcessor = _process_deps,
-    JvmCompileProcessor = _process_test_compile,
+    CompilePreparationProcessor = _prepare,
+    KaptProcessor = _kapt_processor,
+    KspProcessor = _ksp_processor,
+    JvmCompileProcessor = _compile_processor,
     TestLauncherProcessor = _process_test_launcher,
 )
 
