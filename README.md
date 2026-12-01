@@ -412,6 +412,28 @@ build --experimental_worker_multiplex_sandboxing
 build --experimental_output_paths=strip
 ```
 
+## Too many open files on macOS
+
+Older macOS OpenJDK builds could limit the JVM's raised file-descriptor soft limit to `OPEN_MAX`
+(typically 10,240). Builds that need more open descriptors can then fail with
+`Too many open files`. The fix ([JDK-8324577](https://bugs.openjdk.org/browse/JDK-8324577)) is in
+JDK 23 and was backported to 17.0.13 and 21.0.5. Upstream JDK 18-20 and 22 did not receive it.
+Vendor builds may differ.
+
+If you can't upgrade, remove the cap from the worker JVMs with a macOS-only toolchain:
+
+```python
+load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain")
+
+define_kt_toolchain(
+    name = "kotlin_toolchain_macos",
+    builder_args = ["--jvm_flag=-XX:-MaxFDLimit"],
+    exec_compatible_with = ["@platforms//os:macos"],
+)
+```
+
+and register it in `MODULE.bazel` with `register_toolchains("//:kotlin_toolchain_macos")`.
+
 # KSP (Kotlin Symbol Processing)
 
 KSP is officially supported as of `rules_kotlin` 1.8 and can be declared using the new
