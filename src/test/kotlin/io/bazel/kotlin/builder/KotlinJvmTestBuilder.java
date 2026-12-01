@@ -29,6 +29,8 @@ import io.bazel.kotlin.model.Directories;
 import io.bazel.kotlin.model.Inputs;
 import io.bazel.kotlin.model.JvmCompilationTask;
 import io.bazel.kotlin.model.Outputs;
+import io.bazel.kotlin.model.Plugin;
+import io.bazel.kotlin.model.PluginPhase;
 
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -278,6 +280,23 @@ public final class KotlinJvmTestBuilder extends KotlinAbstractTestBuilder<JvmCom
 
         public void addTransitiveDependencies(Dep... dependencies) {
             Dep.classpathOf(dependencies).forEach(inputs::addClasspath);
+        }
+
+        /**
+         * A compiler plugin of the compile phase, in both forms the worker produces from a
+         * structured plugin: the typed descriptor for the Build Tools API executor and the plugin
+         * classpath for the legacy executor.
+         */
+        public TaskBuilder addCompilerPlugin(String id, Dep plugin) {
+            String jar = plugin.singleCompileJar();
+            inputs.addPlugins(
+                    Plugin.builder()
+                            .id(id)
+                            .addClasspath(jar)
+                            .addPhases(PluginPhase.PLUGIN_PHASE_COMPILE)
+                            .build());
+            inputs.addCompilerPluginClasspath(jar);
+            return this;
         }
 
         public TaskBuilder outputSrcJar() {
