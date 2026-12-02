@@ -107,9 +107,9 @@ abstract class KotlinAbstractTestBuilder<T extends JvmCompilationTaskOrBuilder> 
                         KotlinToolchainInfo.newBuilder()
                                 .setCommon(
                                         KotlinToolchainInfo.Common.newBuilder()
-                                                .setApiVersion("2.0")
+                                                .setApiVersion("2.5")
                                                 .setCoroutines("enabled")
-                                                .setLanguageVersion("2.0"))
+                                                .setLanguageVersion("2.5"))
                                 .setJvm(KotlinToolchainInfo.Jvm.newBuilder().setJvmTarget("11")));
         try {
             this.instanceRoot = Files.createTempDirectory(BAZEL_TEST_DIR, label);

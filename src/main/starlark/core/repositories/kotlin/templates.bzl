@@ -16,4 +16,5 @@
 TEMPLATES = [
     Label("capabilities_2.3.bzl"),
     Label("capabilities_2.4.bzl"),
+    Label("capabilities_2.5.bzl"),
 ]

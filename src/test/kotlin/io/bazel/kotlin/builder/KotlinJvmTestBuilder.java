@@ -314,7 +314,7 @@ public final class KotlinJvmTestBuilder extends KotlinAbstractTestBuilder<JvmCom
             taskBuilder.getInfoBuilder()
                     .getToolchainInfoBuilder()
                     .getCommonBuilder()
-                    .setLanguageVersion("2.0");
+                    .setLanguageVersion("2.5");
             return this;
         }
 

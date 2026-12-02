@@ -1755,6 +1755,7 @@ class KotlinBuilderJvmJdepsTest(private val enableK2Compiler: Boolean) {
             """,
       )
       c.addDirectDependencies(depWithReturnType)
+      c.addTransitiveDependencies(depWithReturnTypesSuperType)
     }
 
     val dependingTarget = runJdepsCompileTask { c: KotlinJvmTestBuilder.TaskBuilder ->
@@ -2049,6 +2050,7 @@ class KotlinBuilderJvmJdepsTest(private val enableK2Compiler: Boolean) {
             """,
       )
       c.addDirectDependencies(depWithReturnType)
+      c.addTransitiveDependencies(depWithReturnTypesSuperType)
       c.setLabel("depWithFunction")
     }
 
