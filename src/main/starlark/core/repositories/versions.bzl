@@ -89,11 +89,11 @@ versions = struct(
         sha256 = "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
     ),
     KSP_CURRENT_COMPILER_PLUGIN_RELEASE = version(
-        version = "2.3.13",
+        version = "2.3.15",
         url_templates = [
             "https://github.com/google/ksp/releases/download/{version}/artifacts.zip",
         ],
-        sha256 = "cdf6dedea6a749feb1d2b298463f007b20817a72602a0843261d2b152c6d4b20",
+        sha256 = "c26eee21bd01ebe465e6b5b5c0c69bac45515119572100d8f9a4566d90ae33ca",
     ),
     # Starting with Kotlin 2.4.0 the Build Tools API interfaces are no longer bundled in
     # kotlin-compiler.jar, so they must be provided as a separate jar.
