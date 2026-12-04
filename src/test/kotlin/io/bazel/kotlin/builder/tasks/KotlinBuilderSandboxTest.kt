@@ -17,8 +17,12 @@
 package io.bazel.kotlin.builder.tasks
 
 import com.google.common.truth.Truth.assertThat
+import com.google.devtools.build.lib.view.proto.Deps
+import com.google.devtools.build.lib.view.proto.Deps.Dependency.Kind
+import io.bazel.kotlin.builder.toolchain.CompilationStatusException
 import io.bazel.kotlin.builder.toolchain.CompilationTaskContext
 import io.bazel.kotlin.builder.utils.fingerprintOf
+import io.bazel.kotlin.model.CompilationTaskInfo
 import io.bazel.kotlin.model.JvmCompilationTask
 import io.bazel.worker.Status
 import io.bazel.worker.WorkerContext
@@ -27,6 +31,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -185,4 +191,79 @@ class KotlinBuilderSandboxTest {
     assertThat(expected).isNotEmpty()
     assertThat(fingerprints).containsExactly(expected, expected)
   }
+
+  @Test
+  fun `the jdeps name the jars the way the request does`() {
+    val sandbox = tmp.newFolder().toPath()
+    val outside = tmp.root.toPath().resolve("jdk").resolve("rt.jar").toString()
+    val writingJdeps =
+      object : JvmTaskExecutor {
+        override fun execute(
+          context: CompilationTaskContext,
+          task: JvmCompilationTask,
+        ) {
+          // The jdeps plugin records the classpath entries the compiler read.
+          val recorded =
+            Deps.Dependencies
+              .newBuilder()
+              .setRuleLabel(task.info.label)
+              .addDependency(dependency(sandbox.file("bazel-out/bin/z.jar"), Kind.EXPLICIT))
+              .addDependency(dependency(sandbox.file("bazel-out/bin/a.jar"), Kind.UNUSED))
+              .addDependency(dependency(outside, Kind.IMPLICIT))
+              .build()
+          Files.newOutputStream(Paths.get(task.outputs.jdeps)).use(recorded::writeTo)
+        }
+      }
+    buildInSandbox(sandbox, writingJdeps)
+
+    // In a sandbox the paths take the platform's separators, as Path.resolve spells them.
+    val a = Paths.get("bazel-out", "bin", "a.jar").toString()
+    val z = Paths.get("bazel-out", "bin", "z.jar").toString()
+    val written = Files.newInputStream(sandbox.resolve(jdeps)).use(Deps.Dependencies::parseFrom)
+    assertThat(written.ruleLabel).isEqualTo("//pkg:lib")
+    assertThat(written.dependencyList.map { it.path })
+      .containsExactlyElementsIn(listOf(a, z, outside).sorted())
+      .inOrder()
+    assertThat(written.dependencyList.associate { it.path to it.kind })
+      .containsEntry(z, Kind.EXPLICIT)
+  }
+
+  @Test
+  fun `compiler diagnostics name the sources the way the request does`() {
+    val sandbox = tmp.newFolder().toPath()
+    val printed = ByteArrayOutputStream()
+    val context =
+      CompilationTaskContext(
+        CompilationTaskInfo(),
+        PrintStream(printed, true),
+        sandboxDir = sandbox.toAbsolutePath().normalize(),
+      )
+    val diagnostic = "${sandbox.file("pkg/A.kt")}:1:1: error: unresolved reference"
+
+    val failing = { out: PrintStream ->
+      out.println(diagnostic)
+      1
+    }
+    // In a sandbox the paths take the platform's separators, as Path.resolve spells them.
+    val expected = "${Paths.get("pkg", "A.kt")}:1:1: error: unresolved reference"
+
+    // The failure carries the output to its handler, or the context prints it.
+    val thrown =
+      runCatching { context.executeCompilerTask(failing, printOnFail = false) }
+        .exceptionOrNull() as CompilationStatusException
+    assertThat(thrown.lines).containsExactly(expected)
+    runCatching { context.executeCompilerTask(failing) }
+    assertThat(printed.toString()).contains(expected)
+    assertThat(printed.toString()).doesNotContain(sandbox.toString())
+  }
+
+  private fun dependency(
+    path: String,
+    kind: Kind,
+  ): Deps.Dependency =
+    Deps.Dependency
+      .newBuilder()
+      .setPath(path)
+      .setKind(kind)
+      .build()
 }

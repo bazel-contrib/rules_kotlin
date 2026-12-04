@@ -17,6 +17,7 @@
 package io.bazel.kotlin.builder.toolchain
 
 import io.bazel.kotlin.model.CompilationTaskInfo
+import io.bazel.worker.relativizeIn
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -33,7 +34,11 @@ class CompilationTaskContext(
       .getPath("")
       .toAbsolutePath()
       .toString() + File.separator,
-  /** The directory the request's paths are relative to; see WorkerContext.TaskContext. */
+  /**
+   * The directory the request's paths are relative to; see WorkerContext.TaskContext. The task's
+   * paths are resolved against it; the paths it records or reports, such as the sources in the
+   * coverage metadata and in compiler diagnostics, are the ones the request names.
+   */
   val sandboxDir: Path = FileSystems.getDefault().getPath(""),
 ) {
   private val start = System.currentTimeMillis()
@@ -124,6 +129,7 @@ class CompilationTaskContext(
       ByteArrayInputStream(outputStream.toByteArray())
         .bufferedReader()
         .readLines()
+        .map(sandboxDir::relativizeIn)
     if (result != 0) {
       if (printOnFail) {
         printCompilerOutput(output)

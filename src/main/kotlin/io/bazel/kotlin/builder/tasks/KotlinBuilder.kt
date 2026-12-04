@@ -16,6 +16,7 @@
  */
 package io.bazel.kotlin.builder.tasks
 
+import com.google.devtools.build.lib.view.proto.Deps
 import io.bazel.kotlin.builder.toolchain.CompilationStatusException
 import io.bazel.kotlin.builder.toolchain.CompilationTaskContext
 import io.bazel.kotlin.builder.utils.ArgMap
@@ -31,10 +32,12 @@ import io.bazel.kotlin.model.Platform
 import io.bazel.kotlin.model.PluginPhase
 import io.bazel.kotlin.model.RuleKind
 import io.bazel.worker.WorkerContext
+import io.bazel.worker.relativizeIn
 import io.bazel.worker.resolveRequestPath
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 import java.util.regex.Pattern
 
 @Suppress("MemberVisibilityCanBePrivate")
@@ -203,6 +206,36 @@ class KotlinBuilder(
       printMsg("jvm task message:", task)
     }
     jvmTaskExecutor.execute(context, task)
+    // Outside of a sandbox, sandboxDir is the empty path and the jdeps name the request's paths.
+    if (sandboxDir.isAbsolute && task.outputs.jdeps.isNotEmpty()) {
+      relativizeJdeps(Paths.get(task.outputs.jdeps), sandboxDir)
+    }
+  }
+
+  /**
+   * The jdeps plugin records the classpath entries the compiler read, which are resolved to the
+   * request's sandbox; downstream actions name them by the paths the request names.
+   */
+  private fun relativizeJdeps(
+    jdeps: Path,
+    sandboxDir: Path,
+  ) {
+    if (!Files.exists(jdeps)) {
+      return
+    }
+    val recorded = Files.newInputStream(jdeps).use(Deps.Dependencies::parseFrom)
+    val relativized =
+      recorded
+        .toBuilder()
+        .clearDependency()
+        .addAllDependency(
+          recorded.dependencyList
+            .map { it.toBuilder().setPath(sandboxDir.relativizeIn(it.path)).build() }
+            .sortedBy { it.path },
+        ).build()
+    if (relativized != recorded) {
+      Files.newOutputStream(jdeps).use(relativized::writeTo)
+    }
   }
 
   private val btapiRuntimeFlags =

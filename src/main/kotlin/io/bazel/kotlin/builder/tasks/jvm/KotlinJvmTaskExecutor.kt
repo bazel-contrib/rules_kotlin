@@ -146,7 +146,9 @@ class KotlinJvmTaskExecutor(
 
         if (outputs.jar.isNotEmpty()) {
           if (instrumentCoverage) {
-            context.execute("create instrumented jar", ::createCoverageInstrumentedJar)
+            context.execute("create instrumented jar") {
+              createCoverageInstrumentedJar(context.sandboxDir)
+            }
           } else {
             context.execute("create jar", ::createOutputJar)
           }
