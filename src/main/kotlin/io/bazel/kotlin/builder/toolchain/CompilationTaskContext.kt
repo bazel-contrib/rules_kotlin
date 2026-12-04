@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
 import java.nio.file.FileSystems
+import java.nio.file.Path
 
 class CompilationTaskContext(
   val info: CompilationTaskInfo,
@@ -32,6 +33,8 @@ class CompilationTaskContext(
       .getPath("")
       .toAbsolutePath()
       .toString() + File.separator,
+  /** The directory the request's paths are relative to; see WorkerContext.TaskContext. */
+  val sandboxDir: Path = FileSystems.getDefault().getPath(""),
 ) {
   private val start = System.currentTimeMillis()
   private var timings: MutableList<String>?
