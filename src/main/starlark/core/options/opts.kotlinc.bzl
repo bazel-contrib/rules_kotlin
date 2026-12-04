@@ -451,6 +451,22 @@ Migration to jvm_default:
             True: ["-Xmulti-platform"],
         },
     ),
+    "x_name_based_destructuring": struct(
+        flag = "-Xname-based-destructuring",
+        args = dict(
+            default = "",
+            doc = "Configure name-based destructuring. 'only-syntax' enables square brackets for positional destructuring and explicit name-based destructuring. " +
+                  "'name-mismatch' also warns when positional names differ from data class property names. " +
+                  "'complete' enables short-form destructuring by property name. Leave unset to use the compiler default.",
+            values = ["", "only-syntax", "name-mismatch", "complete"],
+        ),
+        type = attr.string,
+        value_to_flag = {
+            "complete": ["-Xname-based-destructuring=complete"],
+            "name-mismatch": ["-Xname-based-destructuring=name-mismatch"],
+            "only-syntax": ["-Xname-based-destructuring=only-syntax"],
+        },
+    ),
     "x_no_call_assertions": struct(
         flag = "-Xno-call-assertions",
         args = dict(

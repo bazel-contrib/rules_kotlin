@@ -13,6 +13,7 @@ _EXPECTED_PASSTHROUGH_FLAGS = [
     "-Xallow-kotlin-package",
     "-Xallow-unstable-dependencies",
     "-Xcompiler-plugin-order=first.plugin>second.plugin",
+    "-Xname-based-destructuring=complete",
     "-Xrender-internal-diagnostic-names",
     "-Xreport-all-warnings",
     "-Xwhen-guards",
@@ -65,11 +66,13 @@ def _toolchain_versions_by_default_test_impl(ctx):
     env = analysistest.begin(ctx)
     argv = _kotlin_compile_action(env).argv
 
+    asserts.false(env, any([arg.startswith("-Xname-based-destructuring") for arg in argv]))
+
     # Without kotlinc options the worker channel carries the toolchain-wide versions.
-    asserts.equals(env, expected = "2.4", actual = _value_of(env, argv, "--kotlin_api_version"))
+    asserts.equals(env, expected = "2.5", actual = _value_of(env, argv, "--kotlin_api_version"))
     asserts.equals(
         env,
-        expected = "2.4",
+        expected = "2.5",
         actual = _value_of(env, argv, "--kotlin_language_version"),
     )
 
@@ -113,6 +116,7 @@ def _kotlinc_options_contents():
         x_allow_kotlin_package = True,
         x_allow_unstable_dependencies = True,
         x_compiler_plugin_order = ["first.plugin>second.plugin"],
+        x_name_based_destructuring = "complete",
         x_render_internal_diagnostic_names = True,
         x_report_all_warnings = True,
         x_when_guards = True,

@@ -26,7 +26,7 @@ def _use_repository(rule, name, version, **kwargs):
 # The Kotlin compiler release train: the CLI distribution, the Build Tools API jar, and the Build
 # Tools API implementation record ship together under this one version. Bump them together; each
 # entry keeps its own per-artifact sha256.
-_KOTLIN_CURRENT_RELEASE = "2.4.21"
+_KOTLIN_CURRENT_RELEASE = "2.5.0"
 
 versions = struct(
     # IMPORTANT! rules_kotlin does not use the bazel_skylib unittest in production
@@ -86,7 +86,7 @@ versions = struct(
         url_templates = [
             "https://github.com/JetBrains/kotlin/releases/download/v{version}/kotlin-compiler-{version}.zip",
         ],
-        sha256 = "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd",
+        sha256 = "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
     ),
     KSP_CURRENT_COMPILER_PLUGIN_RELEASE = version(
         version = "2.3.13",
@@ -102,7 +102,7 @@ versions = struct(
         url_templates = [
             "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-api/{version}/kotlin-build-tools-api-{version}.jar",
         ],
-        sha256 = "c5cd6a49bd072b529ae10809111c16a7aa0f92147e95d288354017fd65799461",
+        sha256 = "68077e48da6fe8ebcaf03371eb7e0b0103e75256e8a37f57b60fd8e48d3e6b7a",
     ),
     # The Build Tools API implementation of the current release and the embeddable compiler family
     # it loads: the Maven-published kotlinc build whose bundled third-party packages are shaded
@@ -110,15 +110,15 @@ versions = struct(
     # Gradle/Maven consumption are compiled against. The repository @btapi_impl is built from it.
     BTAPI_IMPL_CURRENT_RELEASE = btapi_impl_version(
         version = _KOTLIN_CURRENT_RELEASE,
-        build_tools_impl_sha256 = "3152b3e1fbaa4d48f3681734a2c0efc438359a48c8a3c5cac00d874670de1377",
-        compiler_sha256 = "ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02",
-        annotation_processing_sha256 = "b798fabf9adf246e3091d0e8ae06a1b3d19feee5e399e3d13b61e27871f19692",
-        jvm_abi_gen_sha256 = "e8ef7a82bc2df9c140d204fc0362f59b0e6df51c0406fb7360d18312da3be1cf",
-        stdlib_sha256 = "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
-        reflect_sha256 = "7c9e8bda3cafa85b65692065acd22578b2843292b4e4baa8361bdc9175746e88",
-        daemon_client_sha256 = "095903c4c4713bf91a562d226d7ba0464cf5424e76342d487deec494451ab29b",
-        script_runtime_sha256 = "a658cf5902a1525a06c264a5e42b437e97a6679ddeef8ca641246f270cf6a013",
-        tooling_core_sha256 = "5fc5db083803232857408ed5c25bcc307c703b04bdef6cb2c34ebf4db611a622",
+        build_tools_impl_sha256 = "8cc03d8c0021b0794f5b8f4d383081bb9f9a8b0b9b7cdd5de9430a822de4317e",
+        compiler_sha256 = "16f389272d6bfd2a02dde9b2f5b99048de8a55ffa03877accb45ec46fba15b81",
+        annotation_processing_sha256 = "fccf95e531a595c656222ebea9ad35219551c28efbdcdf92bf2eaf3a544f1b55",
+        jvm_abi_gen_sha256 = "0a47da865c8597feb66eec64b0fbfa596384f4db806ae00f7667aa92c7407639",
+        stdlib_sha256 = "6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7",
+        reflect_sha256 = "ab765c9368e133d98b6de21f90c629248733b1a844147d0631321e4a79d8ca75",
+        daemon_client_sha256 = "08e9ecbf0a46fd02a8e6936d63ec07dead9603c516fbf3658a207e8626666e47",
+        script_runtime_sha256 = "a990932c6a7e24c06da8138f1641366f3ccf6b767c79a703c893e4d198789e21",
+        tooling_core_sha256 = "4dc5ec54a924c0d66d6f918e67aa28a569275a64cdfdaab11061c9eb9bb16b67",
     ),
     RULES_ANDROID = version(
         version = "0.8.1",
