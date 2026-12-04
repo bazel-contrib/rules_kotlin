@@ -107,6 +107,7 @@ def _kotlin_toolchain_impl(ctx):
             "supports-path-mapping": "1" if ctx.attr.supports_path_mapping else "0",
             "supports-workers": "1",
         },
+        supports_path_mapping = ctx.attr.supports_path_mapping,
         experimental_use_abi_jars = ctx.attr.experimental_use_abi_jars,
         experimental_treat_internal_as_private_in_abi_jars = ctx.attr.experimental_treat_internal_as_private_in_abi_jars,
         experimental_remove_private_classes_in_abi_jars = ctx.attr.experimental_remove_private_classes_in_abi_jars,
