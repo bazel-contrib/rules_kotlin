@@ -26,6 +26,7 @@ import io.bazel.kotlin.model.Jvm;
 import io.bazel.kotlin.model.KotlinToolchainInfo;
 import io.bazel.kotlin.model.Platform;
 import io.bazel.kotlin.model.RuleKind;
+import io.bazel.worker.RequestPaths;
 
 import java.io.*;
 import java.nio.file.FileSystems;
@@ -216,7 +217,8 @@ abstract class KotlinAbstractTestBuilder<T> {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (PrintStream outputStream = new PrintStream(out)) {
             return operation.apply(new CompilationTaskContext(infoOf(task), outputStream,
-                    instanceRoot().toAbsolutePath() + File.separator), task);
+                    instanceRoot().toAbsolutePath() + File.separator,
+                    RequestPaths.WORKING_DIRECTORY), task);
         } finally {
             outLines = unmodifiableList(
                     new BufferedReader(new InputStreamReader(new ByteArrayInputStream(out.toByteArray())))
