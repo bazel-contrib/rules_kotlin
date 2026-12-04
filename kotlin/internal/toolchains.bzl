@@ -304,7 +304,7 @@ _kt_toolchain = rule(
             cfg = "target",
         ),
         "jvm_target": attr.string(
-            doc = "the -jvm_target flag. This is only tested at 1.8.",
+            doc = "Default JVM bytecode target for Kotlin compilation (-jvm-target).",
             default = "1.8",
             values = [
                 "1.6",
@@ -325,6 +325,9 @@ _kt_toolchain = rule(
                 "23",
                 "24",
                 "25",
+                "26",
+                "27",
+                "28",
             ],
         ),
         "kotlin_home": attr.label(
