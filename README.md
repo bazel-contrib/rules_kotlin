@@ -86,7 +86,7 @@ load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain")
 define_kt_toolchain(
     name = "kotlin_toolchain",
     api_version = KOTLIN_LANGUAGE_LEVEL,  # "2.2", "2.3", "2.4", or "2.5"
-    jvm_target = JAVA_LANGUAGE_LEVEL, # "1.8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", or "25"
+    jvm_target = JAVA_LANGUAGE_LEVEL,  # e.g. "17", "21", or "28", depending on the Kotlin compiler version
     language_version = KOTLIN_LANGUAGE_LEVEL,  # "2.2", "2.3", "2.4", or "2.5"
 )
 ```

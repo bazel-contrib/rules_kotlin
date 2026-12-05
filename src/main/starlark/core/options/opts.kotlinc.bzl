@@ -158,8 +158,9 @@ Options:
     "jvm_target": struct(
         args = dict(
             default = "",
-            doc = "The target version of the generated JVM bytecode",
-            values = ["1.6", "1.8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"],
+            doc = "Override the toolchain's JVM bytecode target. Kotlin 2.5 supports 1.8 and 9 through 28. " +
+                  "With the Build Tools API, the compiler JDK must support the selected release.",
+            values = ["1.6", "1.8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"],
         ),
         type = attr.string,
         value_to_flag = None,
