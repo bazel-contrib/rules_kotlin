@@ -33,7 +33,7 @@ internal fun JvmCompilationTask.createCoverageInstrumentedJar() {
     )
   Files.write(
     pathsForCoverage,
-    inputs.javaSourcesList + inputs.kotlinSourcesList,
+    (inputs.javaSourcesList + inputs.kotlinSourcesList).map(::pathForCoverage),
   )
 
   JarCreator(
@@ -48,6 +48,21 @@ internal fun JvmCompilationTask.createCoverageInstrumentedJar() {
     it.setJarOwner(info.label, info.bazelRuleKind)
     it.execute()
   }
+}
+
+private val PACKAGE = Regex("""^\s*package\s+([^\s;]+)""", RegexOption.MULTILINE)
+
+/**
+ * Bazel's coverage runner takes a line as the source of a class if it ends with
+ * "/<package dir>/<file name>". Kotlin sources often aren't laid out by package, so for those
+ * return "<path>///<what the runner looks for>", which it matches exactly.
+ */
+private fun pathForCoverage(source: String): String {
+  val path = Paths.get(source)
+  val pkg = PACKAGE.find(path.toFile().readText())?.groupValues?.get(1) ?: return source
+  val expected = "/${pkg.replace("`", "").replace('.', '/')}/${path.fileName}"
+  val laidOutByPackage = "/$source".replace('\\', '/').endsWith(expected)
+  return if (laidOutByPackage) source else "$source///$expected"
 }
 
 private fun instrumentRecursively(

@@ -16,11 +16,13 @@
  */
 package io.bazel.kotlin.builder.tasks.jvm;
 
+import com.google.common.truth.Truth.assertThat
 import io.bazel.kotlin.builder.DirectoryType
 import io.bazel.kotlin.builder.KotlinJvmTestBuilder
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import java.nio.file.Files
 import java.util.function.Consumer
 
 @RunWith(JUnit4::class)
@@ -70,5 +72,34 @@ class KotlinBuilderJvmCoverageTest {
     ctx.assertFilesExist(DirectoryType.COVERAGE_METADATA, "something/KotlinClass.class.uninstrumented")
     ctx.assertFilesExist(DirectoryType.COVERAGE_METADATA, "something/AnotherKotlinClass.class.uninstrumented")
     ctx.assertFilesExist(DirectoryType.COVERAGE_METADATA, "jar_file.jar-paths-for-coverage.txt")
+  }
+
+  @Test
+  fun `maps sources outside their package directory to the package`() {
+    ctx.runCompileTask(Consumer { c: KotlinJvmTestBuilder.TaskBuilder ->
+      c.addSource("Flat.kt",
+        """
+            package some.thing
+
+            class Flat
+          """)
+      c.addSource("some/thing/Nested.kt",
+        """
+            package some.thing
+
+            class Nested
+          """)
+      c.outputJar()
+      c.compileKotlin()
+      c.coverage()
+      c.outputJdeps()
+    })
+
+    val sources = ctx.directory(DirectoryType.SOURCES).toAbsolutePath()
+    val paths = ctx.directory(DirectoryType.COVERAGE_METADATA).resolve("jar_file.jar-paths-for-coverage.txt")
+    assertThat(Files.readAllLines(paths)).containsExactly(
+      "${sources.resolve("Flat.kt")}////some/thing/Flat.kt",
+      "${sources.resolve("some/thing/Nested.kt")}",
+    )
   }
 }
