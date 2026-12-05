@@ -31,7 +31,8 @@ interface Ksp2EntryPoint {
   /**
    * Execute KSP2 with the given configuration.
    *
-   * @param logLevel Logger level (0=ERROR, 1=WARN, 2=INFO, 3=LOGGING)
+   * @param logLevel KspGradleLogger level: 0=LOGGING, 1=INFO, 3=WARN, 5=ERROR
+   *   (see KspGradleLogger.LOGGING_LEVEL_*)
    * @return Exit code (0 for success)
    */
   @Suppress("LongParameterList")
@@ -53,6 +54,6 @@ interface Ksp2EntryPoint {
     jdkHome: File?,
     processorOptions: Map<String, String> = emptyMap(),
     experimentalPsiResolution: Boolean = false,
-    logLevel: Int = 1,
+    logLevel: Int = 3,
   ): Int
 }
