@@ -1,4 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_toolchain")
+load("//kotlin:core.bzl", "define_kt_toolchain")
 load(":export_only_module_name_test.bzl", "export_only_module_name_test_suite")
 load(":javac_encoding_test.bzl", "javac_encoding_test_suite")
 load(":javac_jvm_target_test.bzl", "javac_jvm_target_test_suite")
@@ -11,6 +12,7 @@ load(":kover_toolchain_test.bzl", "kover_toolchain_test_suite")
 load(":kt_jvm_binary_env_test.bzl", "kt_jvm_binary_env_test_suite")
 load(":kt_jvm_test_coverage_test.bzl", "kt_jvm_test_coverage_test_suite")
 load(":manifest_lines_test.bzl", "manifest_lines_test_suite")
+load(":path_mapping_test.bzl", "path_mapping_test_suite")
 load(":plugin_payload_test.bzl", "plugin_payload_test_suite")
 load(":sourceless_library_test.bzl", "sourceless_library_test_suite")
 load(":stub_windows_cc_toolchain.bzl", "stub_windows_cc_toolchain_config")
@@ -38,6 +40,14 @@ kt_jvm_binary_env_test_suite(name = "kt_jvm_binary_env_tests")
 kt_jvm_test_coverage_test_suite(name = "kt_jvm_test_coverage_tests")
 
 manifest_lines_test_suite(name = "manifest_lines_tests")
+
+path_mapping_test_suite(name = "path_mapping_tests")
+
+define_kt_toolchain(
+    name = "path_mapping_toolchain",
+    experimental_multiplex_sandboxing = True,
+    supports_path_mapping = True,
+)
 
 plugin_payload_test_suite(name = "plugin_payload_tests")
 

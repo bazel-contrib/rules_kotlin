@@ -315,6 +315,8 @@ def _fold_jars_action(ctx, rule_kind, toolchains, output_jar, input_jars, action
         outputs = [output_jar],
         executable = toolchains.java.single_jar,
         arguments = [args],
+        # Bazel path maps an action whenever the key is present, even as "0", so add it only when enabled.
+        execution_requirements = {"supports-path-mapping": "1"} if toolchains.kt.supports_path_mapping else {},
         progress_message = "Merging Kotlin output jar %%{label}%s from %d inputs" % (
             "" if not action_type else " (%s)" % action_type,
             len(input_jars),
