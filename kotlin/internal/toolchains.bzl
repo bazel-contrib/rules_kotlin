@@ -24,8 +24,8 @@ load("@rules_kotlin//kotlin:toolchains.bzl", "define_kt_toolchain")
 
 define_kt_toolchain(
     name= "custom_toolchain",
-    api_version = "2.1",
-    language_version = "2.1",
+    api_version = "2.3",
+    language_version = "2.3",
 )
 ```
 and then register it in the `WORKSPACE`:
@@ -144,7 +144,7 @@ _kt_toolchain = rule(
     attrs = {
         "api_version": attr.string(
             doc = "this is the -api_version flag [see](https://kotlinlang.org/docs/reference/compatibility.html).",
-            default = "2.4",
+            default = "2.5",
             values = [
                 "1.1",
                 "1.2",
@@ -160,6 +160,7 @@ _kt_toolchain = rule(
                 "2.2",
                 "2.3",
                 "2.4",
+                "2.5",
             ],
         ),
         "btapi_runtime": attr.label(
@@ -358,13 +359,14 @@ _kt_toolchain = rule(
         ),
         "language_version": attr.string(
             doc = "this is the -language_version flag [see](https://kotlinlang.org/docs/reference/compatibility.html)",
-            default = "2.4",
+            default = "2.5",
             values = [
                 "2.0",
                 "2.1",
                 "2.2",
                 "2.3",
                 "2.4",
+                "2.5",
             ],
         ),
         "supports_path_mapping": attr.bool(
