@@ -46,7 +46,7 @@ class JdepsMerger {
       // The jdeps name the jars as the request does; the files are read where they resolve to.
       val dependencyMap = sortedMapOf<String, Deps.Dependency>()
       inputs.forEach { input ->
-        BufferedInputStream(ctx.sandboxDir.resolve(input).toFile().inputStream()).use {
+        BufferedInputStream(Files.newInputStream(ctx.sandboxDir.resolve(input))).use {
           val deps: Deps.Dependencies = Deps.Dependencies.parseFrom(it)
           deps.getDependencyList().forEach {
             val dependency = dependencyMap.get(it.path)
@@ -62,7 +62,7 @@ class JdepsMerger {
 
       rootBuilder.success = true
 
-      BufferedOutputStream(ctx.sandboxDir.resolve(output).toFile().outputStream()).use {
+      BufferedOutputStream(Files.newOutputStream(ctx.sandboxDir.resolve(output))).use {
         it.write(rootBuilder.build().toByteArray())
       }
 
