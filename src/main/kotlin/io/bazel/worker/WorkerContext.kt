@@ -114,9 +114,10 @@ class WorkerContext private constructor(
     /**
      * The directory the request's paths are relative to: the request's sandbox_dir under
      * multiplex sandboxing, otherwise the working directory. Resolve a path the request names
-     * against it to find the file.
+     * against it to find the file. The working directory is the empty path, so that resolving
+     * against it leaves a path as the request spells it.
      */
-    val sandboxDir: Path = FileSystems.getDefault().getPath("."),
+    val sandboxDir: Path = FileSystems.getDefault().getPath(""),
   ) : ScopeLogging by logging {
     /** resultOf a status supplier that includes information collected in the Context. */
     fun resultOf(executeTaskIn: (TaskContext) -> Status): TaskResult {
