@@ -49,28 +49,28 @@ class WorkerContextTest {
     val sandboxDir = Paths.get("__sandbox", "1", "_main")
     val sandbox = Paths.get("").toAbsolutePath().resolve(sandboxDir)
     var observedDir: Path? = null
-    var resolved: String? = null
+    var resolved: Path? = null
     WorkerContext.run {
       doTask("sandboxed", sandboxDir = sandboxDir) { ctx ->
         observedDir = ctx.directory
-        resolved = ctx.paths.resolve("bazel-out/lib.jar")
+        resolved = ctx.sandboxDir.resolve("bazel-out/lib.jar")
         SUCCESS
       }
     }
     assertThat(observedDir).isEqualTo(sandbox)
-    assertThat(Paths.get(checkNotNull(resolved))).isEqualTo(sandbox.resolve("bazel-out/lib.jar"))
+    assertThat(resolved).isEqualTo(sandbox.resolve("bazel-out/lib.jar"))
   }
 
   @Test
   fun unsandboxedTaskKeepsRequestPaths() {
-    var resolved: String? = null
+    var resolved: Path? = null
     WorkerContext.run {
       doTask("unsandboxed") { ctx ->
-        resolved = ctx.paths.resolve("bazel-out/lib.jar")
+        resolved = ctx.sandboxDir.resolve("bazel-out/lib.jar")
         SUCCESS
       }
     }
-    assertThat(resolved).isEqualTo("bazel-out/lib.jar")
+    assertThat(checkNotNull(resolved).normalize()).isEqualTo(Paths.get("bazel-out/lib.jar"))
   }
 
   @Test

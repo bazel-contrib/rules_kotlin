@@ -8,11 +8,8 @@ import io.bazel.kotlin.builder.utils.jars.JarOwner.Companion.readJarOwnerFromMan
 import io.bazel.worker.WorkerContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
-import java.io.File
 import java.nio.charset.StandardCharsets
-import java.nio.file.FileSystems
 import java.nio.file.Files
-import java.nio.file.Paths
 
 /**
  * Persistent worker capable command line program for merging multiple Jdeps files into a single
@@ -49,7 +46,7 @@ class JdepsMerger {
       // The jdeps name the jars as the request does; the files are read where they resolve to.
       val dependencyMap = sortedMapOf<String, Deps.Dependency>()
       inputs.forEach { input ->
-        BufferedInputStream(Paths.get(ctx.paths.resolve(input)).toFile().inputStream()).use {
+        BufferedInputStream(ctx.sandboxDir.resolve(input).toFile().inputStream()).use {
           val deps: Deps.Dependencies = Deps.Dependencies.parseFrom(it)
           deps.getDependencyList().forEach {
             val dependency = dependencyMap.get(it.path)
@@ -65,7 +62,7 @@ class JdepsMerger {
 
       rootBuilder.success = true
 
-      BufferedOutputStream(File(ctx.paths.resolve(output)).outputStream()).use {
+      BufferedOutputStream(ctx.sandboxDir.resolve(output).toFile().outputStream()).use {
         it.write(rootBuilder.build().toByteArray())
       }
 
@@ -76,7 +73,7 @@ class JdepsMerger {
         // so we need to make sure wedon't mart the dependency as unused
         // unless all of the jars are unused.
         dependencyMap.values.forEach {
-          var label = readJarOwnerFromManifest(Paths.get(ctx.paths.resolve(it.path))).label
+          var label = readJarOwnerFromManifest(ctx.sandboxDir.resolve(it.path)).label
           if (label != null) {
             if (label.startsWith("@@") || label.startsWith("@/")) {
               label = label.substring(1)
@@ -120,10 +117,7 @@ class JdepsMerger {
     check(args.isNotEmpty()) { "expected at least a single arg got: ${args.joinToString(" ")}" }
     val lines =
       FLAGFILE_RE.matchEntire(args[0])?.groups?.get(1)?.let {
-        Files.readAllLines(
-          FileSystems.getDefault().getPath(ctx.paths.resolve(it.value)),
-          StandardCharsets.UTF_8,
-        )
+        Files.readAllLines(ctx.sandboxDir.resolve(it.value), StandardCharsets.UTF_8)
       } ?: args
 
     return ArgMaps.from(lines)

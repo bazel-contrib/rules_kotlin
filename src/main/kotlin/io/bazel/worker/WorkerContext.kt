@@ -25,6 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.InterruptedIOException
 import java.io.PrintStream
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -106,12 +107,16 @@ class WorkerContext private constructor(
     /**
      * The digests Bazel sent with the work request, as hex strings by execroot-relative input
      * path. Empty outside the persistent worker protocol. The keys are the paths the request
-     * names, not their [RequestPaths.resolve]d locations: they identify the inputs the same way in
-     * every sandbox.
+     * names, not their locations in [sandboxDir]: they identify the inputs the same way in every
+     * sandbox.
      */
     val inputDigests: Map<String, String> = emptyMap(),
-    /** Locates the files of the work request. */
-    val paths: RequestPaths = RequestPaths.WORKING_DIRECTORY,
+    /**
+     * The directory the request's paths are relative to: the request's sandbox_dir under
+     * multiplex sandboxing, otherwise the working directory. Resolve a path the request names
+     * against it to find the file.
+     */
+    val sandboxDir: Path = FileSystems.getDefault().getPath("."),
   ) : ScopeLogging by logging {
     /** resultOf a status supplier that includes information collected in the Context. */
     fun resultOf(executeTaskIn: (TaskContext) -> Status): TaskResult {
@@ -157,7 +162,7 @@ class WorkerContext private constructor(
         sandbox,
         logging = narrowTo(name),
         inputDigests = inputDigests,
-        paths = RequestPaths.sandboxed(sandbox),
+        sandboxDir = sandbox,
       ).resultOf(task)
     } else {
       WorkingDirectoryContext
