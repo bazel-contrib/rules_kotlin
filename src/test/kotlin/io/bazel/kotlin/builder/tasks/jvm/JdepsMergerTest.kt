@@ -374,6 +374,37 @@ class JdepsMergerTest {
   }
 
   @Test
+  fun `ignored output jars match across execroots and path mapping`() {
+    val javaDep = ktJvmLibrary("java_dep")
+    // Same file name in another package: a real dependency, kept and read.
+    val otherJar = Files.createDirectories(wrkDir.resolve("execroot/bazel-out/cfg/bin/other"))
+      .resolve("libfoo-kt.jar")
+    JarCreator(path = otherJar, normalize = true, verbose = false).also {
+      it.setJarOwner("//other:foo", "kt_jvm_library")
+      it.execute()
+    }
+    // The Java half saw its classpath path mapped and relative to its execroot; the merger gets
+    // the unmapped paths, absolute under its sandbox.
+    val javaJdeps = jdeps("java.jdeps") {
+      addDependency(explicitDependency("bazel-out/cfg/bin/foo/libfoo-kt.jar"))
+      addDependency(explicitDependency("bazel-out/repo/cfg/bin/foo/libfoo-kt.jar"))
+      addDependency(explicitDependency(javaDep))
+      addDependency(explicitDependency(otherJar.toString()))
+    }
+
+    val (status, paths) = mergeIgnoring(
+      listOf(javaJdeps),
+      ignoreJars = listOf(
+        "/sandbox/1/execroot/_main/bazel-out/k8-fastbuild/bin/foo/libfoo-kt.jar",
+        "/sandbox/1/execroot/_main/bazel-out/repo/k8-fastbuild/bin/foo/libfoo-kt.jar",
+      ),
+    )
+
+    assertThat(status).isEqualTo(SUCCESS)
+    assertThat(paths).containsExactly(javaDep, otherJar.toString())
+  }
+
+  @Test
   fun `unused deps report error`() {
 
     val unusedKotlinDep = ktJvmLibrary("kotlin_dep")
