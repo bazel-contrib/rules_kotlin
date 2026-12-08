@@ -38,7 +38,10 @@ java_plugin(
 # An annotation processor runs through kapt: the Java half compiles against the kapt stub jar.
 kt_jvm_library(
     name = "kapt",
-    srcs = ["Kapt.kt"],
+    srcs = [
+        "Kapt.kt",
+        "KaptJava.java",
+    ],
     plugins = [":noop_processor"],
     deps = [":greeting"],
 )
