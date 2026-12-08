@@ -374,6 +374,32 @@ class JdepsMergerTest {
   }
 
   @Test
+  fun `the own jars of mixed and kapt targets are dropped as bazel spells them`() {
+    // Bazel passes the Java half's classpath, and so the paths in its jdeps, and the --ignore_jars
+    // values as the same execroot-relative output paths. The merger runs in a sandbox that holds
+    // only its inputs, so none of these jars exists for it and reading one fails the action.
+    val javaDep = ktJvmLibrary("java_dep")
+    val javaJdeps = jdeps("java.jdeps") {
+      addDependency(explicitDependency("bazel-out/k8-fastbuild/bin/examples/mixed-kt.jar"))
+      addDependency(
+        explicitDependency("bazel-out/k8-fastbuild/bin/examples/kapt-kapt-generated-stub.jar"),
+      )
+      addDependency(explicitDependency(javaDep))
+    }
+
+    val (status, paths) = mergeIgnoring(
+      listOf(javaJdeps),
+      ignoreJars = listOf(
+        "bazel-out/k8-fastbuild/bin/examples/mixed-kt.jar",
+        "bazel-out/k8-fastbuild/bin/examples/kapt-kapt-generated-stub.jar",
+      ),
+    )
+
+    assertThat(status).isEqualTo(SUCCESS)
+    assertThat(paths).containsExactly(javaDep)
+  }
+
+  @Test
   fun `ignored output jars match across execroots and path mapping`() {
     val javaDep = ktJvmLibrary("java_dep")
     // Same file name in another package: a real dependency, kept and read.
