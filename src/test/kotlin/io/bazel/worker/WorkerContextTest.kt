@@ -70,7 +70,7 @@ class WorkerContextTest {
         SUCCESS
       }
     }
-    assertThat(resolved.toString()).isEqualTo("bazel-out/lib.jar")
+    assertThat(resolved).isEqualTo(Paths.get("bazel-out", "lib.jar"))
   }
 
   @Test
