@@ -79,6 +79,7 @@ class ToolchainLoadingTest : BazelIntegrationTestBase() {
     fun build(
       target: String,
       phase: String,
+      vararg flags: String,
     ): Path {
       val log = logs.resolve("$phase.json")
       bazel
@@ -98,6 +99,7 @@ class ToolchainLoadingTest : BazelIntegrationTestBase() {
           "--repository_cache=",
           "--override_module=rules_kotlin=$release",
           "--build_event_json_file=$log",
+          *flags,
           target,
         ).getOrThrow()
       return log
@@ -124,6 +126,16 @@ class ToolchainLoadingTest : BazelIntegrationTestBase() {
         repos.anyMatch { it.resolve("lib/kotlin-compiler.jar").isRegularFile() },
       )
     }
+    // Released bzl_library targets may only depend on targets the
+    // capabilities repository exports.
+    assertDownloads(
+      build(
+        "@rules_kotlin//src/main/starlark/core/options",
+        "options_bzl_library",
+        "--incompatible_no_implicit_file_export",
+      ),
+      expected = false,
+    )
     // Positive control: a real download must be observed by the log checker.
     assertDownloads(
       build("@rules_kotlin//kotlin/compiler:kotlin-compiler", "compiler"),
