@@ -77,6 +77,7 @@ def release_archive(name, srcs = None, src_map = {}, package_dir = None, extensi
         package_dir = package_dir,
         visibility = ["//visibility:public"],
         deps = deps if deps != None else [],
+        mode = "0755",
     )
 
 def _rename_impl(ctx):
