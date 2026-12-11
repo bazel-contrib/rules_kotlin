@@ -14,6 +14,12 @@ load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 # See the License for the specific language governing permissions and
 # limitations under the License.
 load("//src/main/starlark/release:packager.bzl", "release_archive")
+load(":utf8_environment.bzl", "utf8_environment")
+
+utf8_environment(
+    name = "utf8_environment",
+    visibility = ["//visibility:public"],
+)
 
 exports_files([
     "kotlin-compiler-embeddable-reshade.jarjar",

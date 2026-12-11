@@ -57,6 +57,7 @@ load(
     "is_ksp_processor_generating_java",
     _plugin_mappers = "mappers",
 )
+load("//kotlin/internal/jvm:utf8_environment.bzl", "Utf8EnvironmentInfo")
 load(
     "//kotlin/internal/utils:utils.bzl",
     _utils = "utils",
@@ -821,9 +822,7 @@ def _run_kt_builder_action(
         ),
         arguments = [ctx.actions.args().add_all(toolchains.kt.builder_args), args],
         progress_message = progress_message,
-        env = {
-            "LC_CTYPE": "en_US.UTF-8",  # For Java source files
-        },
+        env = ctx.attr._utf8_environment[Utf8EnvironmentInfo].environment,
         toolchain = _TOOLCHAIN_TYPE,
     )
 
