@@ -13,6 +13,12 @@
 # limitations under the License.
 
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load(":utf8_environment.bzl", "utf8_environment")
+
+utf8_environment(
+    name = "utf8_environment",
+    visibility = ["//visibility:public"],
+)
 
 exports_files([
     "kotlin-compiler-embeddable-reshade.jarjar",

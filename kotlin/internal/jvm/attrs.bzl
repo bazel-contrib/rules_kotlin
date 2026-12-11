@@ -28,6 +28,7 @@ load(
     _JavacOptions = "JavacOptions",
     _KotlincOptions = "KotlincOptions",
 )
+load("//kotlin/internal/jvm:utf8_environment.bzl", "Utf8EnvironmentInfo")
 load("//kotlin/internal/utils:utils.bzl", "utils")
 
 _implicit_deps = {
@@ -84,6 +85,11 @@ _implicit_deps = {
         runtime for dexing""",
         default = Label("//kotlin/compiler:kotlin-stdlib"),
         cfg = "target",
+    ),
+    "_utf8_environment": attr.label(
+        default = Label("//kotlin/internal/jvm:utf8_environment"),
+        cfg = "exec",
+        providers = [Utf8EnvironmentInfo],
     ),
 }
 
