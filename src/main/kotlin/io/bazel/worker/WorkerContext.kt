@@ -25,6 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.InterruptedIOException
 import java.io.PrintStream
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -105,9 +106,18 @@ class WorkerContext private constructor(
     logging: ScopeLogging,
     /**
      * The digests Bazel sent with the work request, as hex strings by execroot-relative input
-     * path. Empty outside the persistent worker protocol.
+     * path. Empty outside the persistent worker protocol. The keys are the paths the request
+     * names, not their locations in [sandboxDir]: they identify the inputs the same way in every
+     * sandbox.
      */
     val inputDigests: Map<String, String> = emptyMap(),
+    /**
+     * The directory the request's paths are relative to: the request's sandbox_dir under
+     * multiplex sandboxing, otherwise the working directory. Resolve a path the request names
+     * against it to find the file. The working directory is the empty path, so that resolving
+     * against it leaves a path as the request spells it.
+     */
+    val sandboxDir: Path = FileSystems.getDefault().getPath(""),
   ) : ScopeLogging by logging {
     /** resultOf a status supplier that includes information collected in the Context. */
     fun resultOf(executeTaskIn: (TaskContext) -> Status): TaskResult {
@@ -134,7 +144,12 @@ class WorkerContext private constructor(
       }
   }
 
-  /** doTask work in a TaskContext. */
+  /**
+   * doTask work in a TaskContext.
+   *
+   * @param sandboxDir the directory the request's files live in, relative to the working
+   *   directory, under multiplex sandboxing; it is also the task's directory.
+   */
   fun doTask(
     name: String,
     sandboxDir: Path? = null,
@@ -143,7 +158,13 @@ class WorkerContext private constructor(
   ): TaskResult {
     info { "start task $name" }
     return if (sandboxDir != null) {
-      TaskContext(sandboxDir, logging = narrowTo(name), inputDigests = inputDigests).resultOf(task)
+      val sandbox = sandboxDir.toAbsolutePath().normalize()
+      TaskContext(
+        sandbox,
+        logging = narrowTo(name),
+        inputDigests = inputDigests,
+        sandboxDir = sandbox,
+      ).resultOf(task)
     } else {
       WorkingDirectoryContext
         .use {
