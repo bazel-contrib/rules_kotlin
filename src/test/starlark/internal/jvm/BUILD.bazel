@@ -6,6 +6,7 @@ load(":javac_jvm_target_test.bzl", "javac_jvm_target_test_suite")
 load(":javac_options_test.bzl", "javac_options_test_suite")
 load(":javac_warn_test.bzl", "javac_warn_test_suite")
 load(":jvm_deps_tests.bzl", "jvm_deps_test_suite")
+load(":kotlin_compile_locale_test.bzl", "kotlin_compile_locale_test_suite")
 load(":kotlinc_options_test.bzl", "kotlinc_options_test_suite")
 load(":kover_test.bzl", "kover_test_suite")
 load(":kover_toolchain_test.bzl", "kover_toolchain_test_suite")
@@ -16,7 +17,6 @@ load(":path_mapping_test.bzl", "path_mapping_test_suite")
 load(":plugin_payload_test.bzl", "plugin_payload_test_suite")
 load(":sourceless_library_test.bzl", "sourceless_library_test_suite")
 load(":stub_windows_cc_toolchain.bzl", "stub_windows_cc_toolchain_config")
-load(":utf8_environment_test.bzl", "utf8_environment_test_suite")
 
 export_only_module_name_test_suite(name = "export_only_module_name_tests")
 
@@ -53,22 +53,6 @@ define_kt_toolchain(
 plugin_payload_test_suite(name = "plugin_payload_tests")
 
 sourceless_library_test_suite(name = "sourceless_library_tests")
-
-platform(
-    name = "linux_x86_64",
-    constraint_values = [
-        "@platforms//cpu:x86_64",
-        "@platforms//os:linux",
-    ],
-)
-
-platform(
-    name = "macos_arm64",
-    constraint_values = [
-        "@platforms//cpu:arm64",
-        "@platforms//os:macos",
-    ],
-)
 
 platform(
     name = "windows_x86_64",
@@ -109,4 +93,4 @@ toolchain(
     toolchain_type = "@bazel_tools//tools/test:default_test_toolchain_type",
 )
 
-utf8_environment_test_suite(name = "utf8_environment_tests")
+kotlin_compile_locale_test_suite(name = "kotlin_compile_locale_tests")
