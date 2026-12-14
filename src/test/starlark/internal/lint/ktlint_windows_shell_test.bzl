@@ -14,16 +14,33 @@ _FAKE_BASH = "src/test/starlark/internal/lint/fake_bash.exe"
 
 def _shell_file_toolchain_impl(ctx):
     return [platform_common.ToolchainInfo(
-        path = "",
+        path = ctx.file.shell.path,
+        launcher = ctx.executable.launcher,
+        launcher_maker = ctx.executable.launcher_maker,
         shell = ctx.file.shell,
         shell_runfiles = ctx.runfiles(ctx.files.shell),
     )]
 
 # Mirrors an sh_toolchain that names its shell as a file target instead of an absolute path,
-# see bazel-contrib/rules_shell#83.
+# see bazel-contrib/rules_shell#83. It also carries what rules_shell's Windows sh_binary needs
+# (a path and both launchers): on a Windows host, it builds
+# @bazel_tools//tools/test:collect_coverage, an implicit dependency of ktlint_test, with this
+# toolchain.
 shell_file_toolchain = rule(
     implementation = _shell_file_toolchain_impl,
     attrs = {
+        "launcher": attr.label(
+            default = "@bazel_tools//tools/launcher",
+            cfg = "target",
+            allow_single_file = True,
+            executable = True,
+        ),
+        "launcher_maker": attr.label(
+            default = "@bazel_tools//tools/launcher:launcher_maker",
+            cfg = "exec",
+            allow_single_file = True,
+            executable = True,
+        ),
         "shell": attr.label(allow_single_file = True, mandatory = True),
     },
 )
