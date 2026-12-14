@@ -58,8 +58,12 @@ fi
     windows_constraint = ctx.attr._windows_constraint[platform_common.ConstraintValueInfo]
     is_windows = ctx.target_platform_has_constraint(windows_constraint)
 
+    shell_runfiles = []
     if is_windows:
         launcher = create_windows_native_launcher_script(ctx, bash_launcher)
+        sh_toolchain = ctx.toolchains["@bazel_tools//tools/sh:toolchain_type"]
+        if getattr(sh_toolchain, "shell", None):
+            shell_runfiles = [sh_toolchain.shell_runfiles]
     else:
         launcher = bash_launcher
 
@@ -69,7 +73,7 @@ fi
     runfiles = ctx.runfiles(files = files).merge_all([
         ctx.attr._ktlint_tool[DefaultInfo].default_runfiles,
         ctx.attr._runfiles_library[DefaultInfo].default_runfiles,
-    ])
+    ] + shell_runfiles)
 
     return [
         DefaultInfo(
