@@ -821,7 +821,9 @@ def _run_kt_builder_action(
         ),
         arguments = [ctx.actions.args().add_all(toolchains.kt.builder_args), args],
         progress_message = progress_message,
-        env = {"LC_CTYPE": "C.UTF-8"},
+        env = {
+            "LC_CTYPE": "C.UTF-8",  # For Java source files
+        },
         toolchain = _TOOLCHAIN_TYPE,
     )
 

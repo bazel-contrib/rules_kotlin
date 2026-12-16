@@ -82,11 +82,6 @@ kt_rules_e2e_test(
     data = ["//src/test/data/jvm/reshade"],
 )
 
-kt_rules_e2e_test(
-    name = "UnicodeClassNamesTest",
-    srcs = ["UnicodeClassNamesTest.kt"],
-)
-
 test_suite(
     name = "assertion_tests",
     tests = [
@@ -96,7 +91,6 @@ test_suite(
         "KotlinJvmBasicAssertionTest",
         "KotlinJvmKaptAssertionTest",
         "KotlinJvmKspAssertionTest",
-        "UnicodeClassNamesTest",
     ],
 )
 

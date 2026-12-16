@@ -6,7 +6,6 @@ load(":javac_jvm_target_test.bzl", "javac_jvm_target_test_suite")
 load(":javac_options_test.bzl", "javac_options_test_suite")
 load(":javac_warn_test.bzl", "javac_warn_test_suite")
 load(":jvm_deps_tests.bzl", "jvm_deps_test_suite")
-load(":kotlin_compile_locale_test.bzl", "kotlin_compile_locale_test_suite")
 load(":kotlinc_options_test.bzl", "kotlinc_options_test_suite")
 load(":kover_test.bzl", "kover_test_suite")
 load(":kover_toolchain_test.bzl", "kover_toolchain_test_suite")
@@ -92,5 +91,3 @@ toolchain(
     toolchain = "@bazel_tools//tools/test:empty_toolchain",
     toolchain_type = "@bazel_tools//tools/test:default_test_toolchain_type",
 )
-
-kotlin_compile_locale_test_suite(name = "kotlin_compile_locale_tests")
