@@ -33,6 +33,10 @@ jobs:
           prerelease: true
           # Use GH feature to populate the changelog automatically
           generate_release_notes: true
-          body_path: release_notes.txt
+          body_path: release_notes.md
           fail_on_unmatched_files: true
-          files: rules_kotlin-*.tar.gz
+          # Upload the release tgz plus every stamped per-jar blob by glob, so
+          # newly-added jars ship automatically without editing this list.
+          files: |
+            rules_kotlin-*.tar.gz
+            blobs/*.jar
