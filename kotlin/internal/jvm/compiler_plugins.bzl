@@ -194,6 +194,12 @@ def kt_ksp_plugin_impl(ctx):
     return [
         DefaultInfo(files = classpath),
         _KspPluginInfo(
+            api_jars = depset(
+                ctx.attr._ksp2_symbol_processing_api[JavaInfo].runtime_output_jars +
+                ctx.attr._ksp2_symbol_processing_aa[JavaInfo].runtime_output_jars +
+                ctx.attr._ksp2_symbol_processing_common_deps[JavaInfo].runtime_output_jars +
+                ctx.attr._ksp2_kotlinx_coroutines[JavaInfo].runtime_output_jars,
+            ),
             plugins = [
                 JavaPluginInfo(
                     runtime_deps = [
@@ -387,6 +393,26 @@ kt_jvm_library(
         "_kotlin_compiler_reshade_rules": attr.label(
             default = Label("//kotlin/internal/jvm:kotlin-compiler-reshade.jarjar"),
             allow_single_file = True,
+        ),
+        "_ksp2_kotlinx_coroutines": attr.label(
+            doc = "kotlinx-coroutines-core-jvm JAR required by KSP2",
+            default = Label("//kotlin/compiler:ksp-intellij-kotlinx-coroutines-core-jvm"),
+            cfg = "exec",
+        ),
+        "_ksp2_symbol_processing_aa": attr.label(
+            doc = "KSP2 symbol-processing-aa JAR for processor classpath",
+            default = Label("//kotlin/compiler:symbol-processing-aa"),
+            cfg = "exec",
+        ),
+        "_ksp2_symbol_processing_api": attr.label(
+            doc = "KSP2 symbol-processing-api JAR for processor classpath",
+            default = Label("//kotlin/compiler:symbol-processing-api"),
+            cfg = "exec",
+        ),
+        "_ksp2_symbol_processing_common_deps": attr.label(
+            doc = "KSP2 symbol-processing-common-deps JAR for processor classpath",
+            default = Label("//kotlin/compiler:symbol-processing-common-deps"),
+            cfg = "exec",
         ),
     },
     implementation = kt_ksp_plugin_impl,

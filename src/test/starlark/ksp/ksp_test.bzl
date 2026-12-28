@@ -288,6 +288,18 @@ def _test_processor_classpath_isolation(test):
     )
     test.claim(got = got, what = _ksp_processor_classpath_isolation, wants = {})
 
+def _no_ksp_jars_without_plugin(env, got):
+    """Verify a library without a KSP plugin does not depend on the KSP2 JARs, which would download them."""
+    attrs = got[TestingAspectInfo].attrs
+    for attr in dir(attrs):
+        value = getattr(attrs, attr)
+        if type(value) == "Target" and ("symbol-processing" in str(value.label) or "ksp" in str(value.label)):
+            env.fail("%s should not depend on %s" % (attr, value.label))
+
+def _test_no_ksp_jars_without_plugin(test):
+    got = _ksp_lib(test, [])
+    test.claim(got = got, what = _no_ksp_jars_without_plugin, wants = {})
+
 def test_suite(name):
     """Wires the KSP2 integration test matrix onto //src/test/starlark:case.bzl.
 
@@ -314,6 +326,7 @@ def test_suite(name):
         test_javac_excludes_srcjars = _test_javac_excludes_srcjars,
         test_javac_includes_srcjars = _test_javac_includes_srcjars,
         test_processor_classpath_isolation = _test_processor_classpath_isolation,
+        test_no_ksp_jars_without_plugin = _test_no_ksp_jars_without_plugin,
     )
 
 def _ksp_conflicting_options_test_impl(ctx):

@@ -91,6 +91,9 @@ def _targets_to_transitive_runtime_jars(targets):
             transitive.extend([plugin.plugins.processor_jars for plugin in t[_KspPluginInfo].plugins])
     return depset(transitive = transitive)
 
+def _targets_to_ksp_api_jars(targets):
+    return depset(transitive = [t[_KspPluginInfo].api_jars for t in targets if _KspPluginInfo in t])
+
 def _targets_to_ksp_transitive_runtime_jars(targets):
     transitive = []
     for t in targets:
@@ -101,6 +104,7 @@ def _targets_to_ksp_transitive_runtime_jars(targets):
 mappers = struct(
     targets_to_annotation_processors = _targets_to_annotation_processors,
     targets_to_ksp_annotation_processors = _targets_to_ksp_annotation_processors,
+    targets_to_ksp_api_jars = _targets_to_ksp_api_jars,
     targets_to_ksp_options = _targets_to_ksp_options,
     targets_to_annotation_processors_java_plugin_info = _targets_to_annotation_processors_java_plugin_info,
     targets_to_transitive_runtime_jars = _targets_to_transitive_runtime_jars,
