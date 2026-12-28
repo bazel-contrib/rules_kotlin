@@ -1,8 +1,8 @@
-"""Tests for the kt_jvm_test launcher under coverage on Windows."""
+"""Tests for kt_jvm_test with and without coverage."""
 
 load("@rules_testing//lib:analysis_test.bzl", "analysis_test")
 load("@rules_testing//lib:test_suite.bzl", "test_suite")
-load("@rules_testing//lib:util.bzl", "util")
+load("@rules_testing//lib:util.bzl", "TestingAspectInfo", "util")
 load("//kotlin:jvm.bzl", "kt_jvm_test")
 
 _WINDOWS = Label("//src/test/starlark/internal/jvm:windows_x86_64")
@@ -38,10 +38,31 @@ def _windows_coverage_test_suite_flag_test(name):
         },
     )
 
+def _no_lcov_merger_without_coverage_impl(env, target):
+    env.expect.that_bool(target[TestingAspectInfo].attrs._lcov_merger == None).equals(True)
+
+def _no_lcov_merger_without_coverage_test(name):
+    kt_jvm_test(
+        name = name + "_subject",
+        srcs = [util.empty_file(name + "_Test.kt")],
+        test_class = "test.SubjectTest",
+        tags = ["manual"],
+    )
+
+    analysis_test(
+        name = name,
+        impl = _no_lcov_merger_without_coverage_impl,
+        target = name + "_subject",
+        config_settings = {
+            "//command_line_option:collect_code_coverage": False,
+        },
+    )
+
 def kt_jvm_test_coverage_test_suite(name):
     test_suite(
         name = name,
         tests = [
+            _no_lcov_merger_without_coverage_test,
             _windows_coverage_test_suite_flag_test,
         ],
     )

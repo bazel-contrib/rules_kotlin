@@ -64,7 +64,7 @@ _ATTRS = _utils.add_dicts(_attrs.runnable_common_attr, {
     ),
     "_lcov_merger": attr.label(
         cfg = "exec",
-        default = Label("@bazel_tools//tools/test/CoverageOutputGenerator/java/com/google/devtools/coverageoutputgenerator:Main"),
+        default = configuration_field(fragment = "coverage", name = "output_generator"),
     ),
 })
 
