@@ -563,8 +563,8 @@ def _run_ksp_builder_actions(
         args.add_all("--source_jars", srcs.src_jars)
 
     # Output JAR paths
-    args.add("--generated_sources_output", ksp_generated_java_srcjar.path)
-    args.add("--generated_classes_output", ksp_generated_classes_jar.path)
+    args.add("--generated_sources_output", ksp_generated_java_srcjar)
+    args.add("--generated_classes_output", ksp_generated_classes_jar)
 
     # Compiler settings
     args.add("--jvm_target", toolchains.kt.jvm_target)
