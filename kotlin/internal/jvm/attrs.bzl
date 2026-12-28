@@ -96,8 +96,7 @@ _common_attr = utils.add_dicts(
     {
         "associates": attr.label_list(
             doc = """Kotlin deps who should be considered part of the same module/compilation-unit
-            for the purposes of "internal" access. Such deps must all share the same module space
-            and so a target cannot associate to two deps from two different modules.""",
+            for the purposes of "internal" access. The target takes the module name of the first one.""",
             default = [],
             providers = [JavaInfo, _KtJvmInfo],
         ),

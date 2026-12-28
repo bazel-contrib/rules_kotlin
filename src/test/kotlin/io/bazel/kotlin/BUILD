@@ -56,7 +56,10 @@ kt_rules_e2e_test(
 kt_rules_e2e_test(
     name = "KotlinJvmAssociatesBasicVisibilityTest",
     srcs = ["KotlinJvmAssociatesBasicVisibilityTest.kt"],
-    associates = ["//src/test/data/jvm/basic:test_associates_library"],
+    associates = [
+        "//src/test/data/jvm/basic:test_associates_library",
+        "//src/test/data/jvm/basic:test_associates_other_library",
+    ],
 )
 
 kt_rules_e2e_test(

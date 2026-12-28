@@ -148,6 +148,12 @@ kt_jvm_library(
     visibility = ["//src/test/kotlin:__subpackages__"],
 )
 
+kt_jvm_library(
+    name = "test_associates_other_library",
+    srcs = ["test_friends_other/OtherService.kt"],
+    visibility = ["//src/test/kotlin:__subpackages__"],
+)
+
 filegroup(
     name = "basic",
     srcs = [
