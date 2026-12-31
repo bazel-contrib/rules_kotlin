@@ -63,7 +63,7 @@ _ATTRS = _utils.add_dicts(_attrs.runnable_common_attr, {
         allow_files = True,
     ),
     "_lcov_merger": attr.label(
-        cfg = "exec",
+        cfg = config.exec(exec_group = "test"),
         default = configuration_field(fragment = "coverage", name = "output_generator"),
     ),
 })
