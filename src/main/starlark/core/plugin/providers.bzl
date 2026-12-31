@@ -42,6 +42,7 @@ KtPluginConfiguration = provider(
 KspPluginInfo = provider(
     doc = "Describes a KSP plugin: its Java plugins, processor options and Java-generation flag.",
     fields = {
+        "api_jars": "Depset of the KSP2 JARs that the worker loads to run the plugin",
         "generates_java": "Runs Java compilation action for this plugin",
         "options": "Dict of processor options (key-value strings) passed to KSP via environment.options",
         "plugins": "List of JavaPluginInfo providers for the plugins to run with KSP",

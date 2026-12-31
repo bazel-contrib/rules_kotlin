@@ -531,6 +531,7 @@ def _run_ksp_builder_actions(
         srcs,
         compile_deps,
         transitive_runtime_jars,
+        ksp2_api_jars,
         ksp_options = {}):
     """Runs KSP2 via a dedicated KSP2 worker.
 
@@ -574,14 +575,6 @@ def _run_ksp_builder_actions(
     # Add libraries (classpath)
     if compile_deps.compile_jars:
         args.add_all("--libraries", compile_deps.compile_jars)
-
-    # Collect KSP2 API JARs (needed by the worker to load KSP2 classes via reflection)
-    ksp2_api_jars = depset(
-        ctx.attr._ksp2_symbol_processing_api[JavaInfo].runtime_output_jars +
-        ctx.attr._ksp2_symbol_processing_aa[JavaInfo].runtime_output_jars +
-        ctx.attr._ksp2_symbol_processing_common_deps[JavaInfo].runtime_output_jars +
-        ctx.attr._ksp2_kotlinx_coroutines[JavaInfo].runtime_output_jars,
-    )
 
     # Get the KSP2 invoker JAR (contains Ksp2Invoker class loaded via reflection)
     ksp2_invoker_jars = toolchains.kt.ksp2_invoker[JavaInfo].runtime_output_jars
@@ -887,6 +880,7 @@ def _prepare_compile_inputs(
 
     annotation_processors = _plugin_mappers.targets_to_annotation_processors(ctx.attr.plugins + ctx.attr.deps)
     ksp_annotation_processors = _plugin_mappers.targets_to_ksp_annotation_processors(ctx.attr.plugins + ctx.attr.deps)
+    ksp_api_jars = _plugin_mappers.targets_to_ksp_api_jars(ctx.attr.plugins + ctx.attr.deps)
     ksp_options = _plugin_mappers.targets_to_ksp_options(ctx.attr.plugins + ctx.attr.deps)
     transitive_runtime_jars = _plugin_mappers.targets_to_transitive_runtime_jars(ctx.attr.plugins + ctx.attr.deps)
     ksp_transitive_runtime_jars = _plugin_mappers.targets_to_ksp_transitive_runtime_jars(ctx.attr.plugins + ctx.attr.deps)
@@ -905,6 +899,7 @@ def _prepare_compile_inputs(
         deps_artifacts = deps_artifacts,
         annotation_processors = annotation_processors,
         ksp_annotation_processors = ksp_annotation_processors,
+        ksp_api_jars = ksp_api_jars,
         ksp_options = ksp_options,
         transitive_runtime_jars = transitive_runtime_jars,
         ksp_transitive_runtime_jars = ksp_transitive_runtime_jars,
@@ -927,6 +922,7 @@ def _phase_ksp(prep):
         srcs = prep.srcs,
         compile_deps = prep.compile_deps,
         transitive_runtime_jars = prep.ksp_transitive_runtime_jars,
+        ksp2_api_jars = prep.ksp_api_jars,
         ksp_options = prep.ksp_options,
     )
     return struct(
