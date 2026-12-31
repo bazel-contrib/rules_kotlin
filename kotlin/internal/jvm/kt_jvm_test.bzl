@@ -29,6 +29,7 @@ load(
 )
 load(
     "//kotlin/internal/jvm:kover.bzl",
+    _create_kover_lcov_launcher = "create_kover_lcov_launcher",
     _create_kover_runtime = "create_kover_runtime",
     _is_kover_enabled = "is_kover_enabled",
 )
@@ -39,6 +40,7 @@ load(
     _RUNNABLE_COMMON_TOOLCHAINS = "RUNNABLE_COMMON_TOOLCHAINS",
 )
 load("//kotlin/internal/utils:utils.bzl", _utils = "utils")
+load("//src/main/starlark/core/compile:common.bzl", "is_windows")
 load(
     "//src/main/starlark/core/pipeline:pipeline.bzl",
     _ProviderInfo = "ProviderInfo",
@@ -62,6 +64,10 @@ _ATTRS = _utils.add_dicts(_attrs.runnable_common_attr, {
         default = Label("@bazel_tools//tools/jdk:TestRunner_deploy.jar"),
         allow_files = True,
     ),
+    "_kover_lcov_template": attr.label(
+        default = Label("//kotlin/internal/jvm:kover_lcov.sh.tpl"),
+        allow_single_file = True,
+    ),
     "_lcov_merger": attr.label(
         cfg = config.exec(exec_group = "test"),
         default = configuration_field(fragment = "coverage", name = "output_generator"),
@@ -76,9 +82,16 @@ def _process_test_launcher(context):
     coverage_runfiles = depset()
     coverage_inputs = []
     coverage_jvm_flags = []
+    child = None
+    instrumented_files = providers.instrumented_files
 
     if ctx.configuration.coverage_enabled:
-        if _is_kover_enabled(ctx):
+        # The LCOV wrapper is a shell script, so Windows keeps the agent-only report.
+        if _is_kover_enabled(ctx) and ctx.toolchains[_TOOLCHAIN_TYPE].experimental_kover_cli and not is_windows(ctx):
+            if ctx.attr._lcov_merger.label != Label("//src/main/kotlin:kover_lcov_merger"):
+                fail("Kover LCOV requires --coverage_output_generator=@rules_kotlin//src/main/kotlin:kover_lcov_merger")
+            child, coverage_runfiles, instrumented_files = _create_kover_lcov_launcher(ctx, providers)
+        elif _is_kover_enabled(ctx):
             runtime = _create_kover_runtime(ctx)
             coverage_jvm_flags = runtime.jvm_flags
             coverage_inputs = [depset([runtime.agent])]
@@ -109,6 +122,7 @@ def _process_test_launcher(context):
             "-Dbazel.test_suite=%s" % test_class,
         ] + jvm_flags,
         is_test = True,
+        unix_executable = child,
     )
 
     # Get java runtime files from toolchain for runfiles (needed for Windows launcher)
@@ -118,6 +132,7 @@ def _process_test_launcher(context):
         name = "TestLauncherProcessor",
         value = struct(
             executable = launcher_result.executable,
+            instrumented_files = instrumented_files,
             transitive_files = depset(
                 order = "default",
                 transitive = [runtime_jars, coverage_runfiles, depset(launcher_result.coverage_metadata), java_runtime.files],
@@ -127,12 +142,20 @@ def _process_test_launcher(context):
     )
 
 def finalize(context):
-    """Assemble the kt_jvm_test providers: DefaultInfo with the launcher plus TestEnvironment."""
+    """Assemble the kt_jvm_test providers: DefaultInfo with the launcher plus TestEnvironment.
+
+    Args:
+        context: The processing pipeline context.
+
+    Returns:
+        The kt_jvm_test providers.
+    """
     ctx = context.ctx
     launcher = context.outputs["TestLauncherProcessor"]
+    compiled = context.outputs["JvmCompileProcessor"]
     return _make_providers(
         ctx,
-        context.outputs["JvmCompileProcessor"],
+        struct(java = compiled.java, kt = compiled.kt, instrumented_files = launcher.instrumented_files),
         context.outputs["DepsProcessor"],
         launcher.transitive_files,
         launcher.executable,

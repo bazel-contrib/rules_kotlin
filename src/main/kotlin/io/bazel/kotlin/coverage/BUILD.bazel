@@ -1,0 +1,7 @@
+load("//src/main/kotlin:bootstrap.bzl", "kt_bootstrap_library")
+
+kt_bootstrap_library(
+    name = "kover_lcov_lib",
+    srcs = ["KoverLcov.kt"],
+    visibility = ["//src:__subpackages__"],
+)

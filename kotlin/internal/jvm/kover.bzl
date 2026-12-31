@@ -25,8 +25,8 @@
 #
 # Notes :
 #
-# 1. Run the report CLI from the test's runfiles workspace, where both its arguments and
-#    the agent's raw report resolve. See src/test/kover for report generation and validation.
+# 1. With the CLI configured, the test wrapper writes the raw report to $COVERAGE_DIR, and the
+#    test's LCOV merger converts it to LCOV in-process. See src/test/kover for agent-only reports.
 #
 # 2. For mixed sourceset, disabling JaCoCo instrumenation is required. To do this properly,
 #    one should add an extra parameter to java_common.compile() API, which require modifying both
@@ -38,6 +38,7 @@ load(
     "@bazel_skylib//lib:paths.bzl",
     _paths = "paths",
 )
+load("@bazel_skylib//lib:shell.bzl", "shell")
 load(
     "//kotlin/internal:defs.bzl",
     _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE",
@@ -80,9 +81,17 @@ def get_kover_jvm_flags(kover_agent_file, kover_args_file):
 def _source_dir(src):
     return _paths.dirname(src.short_path) or "."
 
+def _exec_source_dir(src):
+    return _paths.dirname(src.path) or "."
+
 def _jar_runfiles_path(file):
     if file.extension == "jar" and not file.is_directory:
         return file.short_path
+    return None
+
+def _exec_jar_path(file):
+    if file.extension == "jar" and not file.is_directory:
+        return file.path
     return None
 
 def create_kover_agent_actions(ctx, name):
@@ -134,9 +143,6 @@ def create_kover_metadata_action(
     Returns:
         A depset containing the CLI argument file, instrumented sources, and coverage metadata for runfiles.
     """
-    metadata_output_name = "%s-kover_metadata.txt" % name
-    kover_output_metadata_file = ctx.actions.declare_file(metadata_output_name)
-
     instrumented_files = depset(transitive = [
         dep[InstrumentedFilesInfo].instrumented_files
         for dep in deps
@@ -148,23 +154,33 @@ def create_kover_metadata_action(
         if InstrumentedFilesInfo in dep
     ])
 
-    # The CLI reads one literal argument per line, relative to the test's runfiles workspace.
+    metadata = _write_metadata(ctx, name, instrumented_files, metadata_files, kover_output_file.short_path)
+    return depset([metadata], transitive = [instrumented_files, metadata_files])
+
+def _write_metadata(ctx, name, instrumented_files, metadata_files, report_path = None, cli = None):
+    # The .kover metadata starts with the CLI JAR's exec path.
+    metadata = ctx.actions.declare_file(name + (".kover" if cli else "-kover_metadata.txt"))
+
+    # The CLI reads one literal argument per line.
     args = ctx.actions.args()
     args.set_param_file_format("multiline")
+    if cli:
+        args.add(cli)
     args.add("report")
-    args.add(kover_output_file.short_path)
+    if report_path:
+        args.add(report_path)
     args.add("--title")
     args.add("Code-Coverage Analysis: %s" % ctx.label)
     args.add_all(
         instrumented_files,
         before_each = "--src",
-        map_each = _source_dir,
+        map_each = _exec_source_dir if cli else _source_dir,
         uniquify = True,
     )
     args.add_all(
         metadata_files,
         before_each = "--classfiles",
-        map_each = _jar_runfiles_path,
+        map_each = _exec_jar_path if cli else _jar_runfiles_path,
         uniquify = True,
         expand_directories = False,
     )
@@ -181,9 +197,8 @@ def create_kover_metadata_action(
         before_each = "--excludeInheritedFrom",
     )
 
-    ctx.actions.write(kover_output_metadata_file, args)
-
-    return depset([kover_output_metadata_file], transitive = [instrumented_files, metadata_files])
+    ctx.actions.write(metadata, args)
+    return metadata
 
 def create_kover_runtime(ctx):
     """Creates the agent flags and files used by Kotlin test launchers.
@@ -202,3 +217,51 @@ def create_kover_runtime(ctx):
         report_runfiles = depset([args], transitive = [report_runfiles]),
         jvm_flags = get_kover_jvm_flags(agent, args),
     )
+
+def create_kover_lcov_launcher(ctx, providers):
+    """Write the Unix test wrapper that runs the test under the Kover agent.
+
+    The agent writes its raw report to $COVERAGE_DIR. The test's LCOV merger converts it, finding
+    the `.kover` report arguments (Kover CLI JAR first) through the coverage manifest.
+
+    Args:
+        ctx: The test rule context.
+        providers: The JVM compilation providers for the test.
+
+    Returns:
+        The child JVM launcher file, the runfiles required by the wrapper, and the test's
+        InstrumentedFilesInfo.
+    """
+    agent = get_kover_agent_file(ctx)
+    cli = ctx.toolchains[_TOOLCHAIN_TYPE].experimental_kover_cli
+
+    # Libraries publish their class JARs as coverage metadata, so the CLI only reads instrumented code.
+    report_args = _write_metadata(
+        ctx,
+        ctx.label.name,
+        providers.instrumented_files.instrumented_files,
+        providers.instrumented_files.metadata_files,
+        cli = cli,
+    )
+
+    child = ctx.actions.declare_file(ctx.label.name + ".kover-jvm")
+    ctx.actions.expand_template(
+        template = ctx.file._kover_lcov_template,
+        output = ctx.outputs.executable,
+        substitutions = {
+            "%agent%": shell.quote(agent.short_path),
+            "%child%": shell.quote(child.basename),
+        },
+        is_executable = True,
+    )
+
+    # This replaces the compile's InstrumentedFilesInfo, so keep the test's own class JAR for the CLI.
+    own_jar = [ctx.outputs.jar] if ctx.coverage_instrumented() else []
+    instrumented_files = coverage_common.instrumented_files_info(
+        ctx,
+        source_attributes = ["srcs"],
+        dependency_attributes = ["associates", "deps", "exports", "runtime_deps", "data"],
+        extensions = ["kt", "java"],
+        metadata_files = [cli, report_args] + own_jar,
+    )
+    return child, depset([child, agent]), instrumented_files

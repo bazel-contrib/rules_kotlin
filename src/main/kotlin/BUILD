@@ -33,6 +33,17 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+java_binary(
+    name = "kover_lcov_merger",
+    main_class = "io.bazel.kotlin.coverage.KoverLcov",
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        "//kotlin/compiler:kotlin-stdlib",
+        "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_lib",
+        "@remote_coverage_tools//:all_lcov_merger_lib",
+    ],
+)
+
 alias(
     name = "ksp2",
     actual = "//src/main/kotlin/io/bazel/kotlin/builder/cmd:ksp2",
@@ -53,6 +64,7 @@ java_binary(
         "//src/main/kotlin/io/bazel/kotlin/builder/cmd:ksp2_lib",
         "//src/main/kotlin/io/bazel/kotlin/builder/cmd:merge_jdeps_lib",
         "//src/main/kotlin/io/bazel/kotlin/compiler",
+        "//src/main/kotlin/io/bazel/kotlin/coverage:kover_lcov_lib",
         "//src/main/kotlin/io/bazel/kotlin/ksp2",
         "//src/main/kotlin/io/bazel/kotlin/plugin/jdeps:jdeps-gen-lib",
         "//src/main/kotlin/io/bazel/kotlin/plugin/jdeps:jdeps-gen-services",
