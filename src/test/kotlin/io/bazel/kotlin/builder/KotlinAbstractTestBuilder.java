@@ -216,7 +216,8 @@ abstract class KotlinAbstractTestBuilder<T> {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (PrintStream outputStream = new PrintStream(out)) {
             return operation.apply(new CompilationTaskContext(infoOf(task), outputStream,
-                    instanceRoot().toAbsolutePath() + File.separator), task);
+                    instanceRoot().toAbsolutePath() + File.separator,
+                    FileSystems.getDefault().getPath("")), task);
         } finally {
             outLines = unmodifiableList(
                     new BufferedReader(new InputStreamReader(new ByteArrayInputStream(out.toByteArray())))

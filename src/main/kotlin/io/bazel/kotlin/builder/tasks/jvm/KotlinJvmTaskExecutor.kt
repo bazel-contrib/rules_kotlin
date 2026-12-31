@@ -77,7 +77,7 @@ class KotlinJvmTaskExecutor(
                   context,
                   compiler,
                   args =
-                    baseArgs()
+                    baseArgs(context.sandboxDir)
                       .given(outputs.jdeps)
                       .notEmpty {
                         plugin(plugins.jdeps) {
