@@ -63,11 +63,11 @@ jar_jar(
     name = "rules_kotlin",
     input_jar = ":rules_kotlin_raw_deploy.jar",
     rules = "shade.jarjar",
+    visibility = ["//:__pkg__"],
 )
 
 release_archive(
     name = "pkg",
-    srcs = [":rules_kotlin.jar"],
     package_dir = "src/main/kotlin",  # explicitly set the package directory, as there are no parent release_archives.
     src_map = {
         "BUILD.release.bazel": "BUILD.bazel",
