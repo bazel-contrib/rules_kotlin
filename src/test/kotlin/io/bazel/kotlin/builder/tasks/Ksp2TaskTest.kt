@@ -27,11 +27,16 @@ import io.bazel.kotlin.builder.utils.ArgMap
 import io.bazel.kotlin.builder.utils.fingerprintOf
 import java.io.File
 import org.junit.After
+import org.junit.Assume.assumeNoException
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
 import java.util.GregorianCalendar
 import java.util.jar.JarFile
 
@@ -269,6 +274,26 @@ class Ksp2TaskTest {
   }
 
   @Test
+  fun testKspClassLoaderCacheIsSharedAcrossSandboxes() {
+    // Under multiplex sandboxing, each request's sandbox links the same jar at the request path.
+    val jar = tmp.newFile("processor.jar").apply { writeBytes(byteArrayOf(1)) }.toPath()
+    val classpath = listOf("external/ksp/processor.jar")
+    val digests = mapOf("external/ksp/processor.jar" to "v1")
+    val loaders =
+      listOf("1", "2").map { sandbox ->
+        val root = tmp.newFolder("__sandbox", sandbox).toPath()
+        val link = root.resolve(classpath.single())
+        Files.createDirectories(link.parent)
+        symlink(link, jar)
+        getKspClassLoader(classpath, digests, root.toAbsolutePath().normalize())
+      }
+
+    assertThat(loaders[1]).isSameInstanceAs(loaders[0])
+    // The loader outlives the sandbox it was created for: it reads the linked file.
+    assertThat(loaders[0].urLs.map { Paths.get(it.toURI()) }).containsExactly(jar.toRealPath())
+  }
+
+  @Test
   fun testFingerprintIsDeterministic() {
     val classpath = listOf("a.jar")
     val digests = mapOf("a.jar" to "d1")
@@ -370,4 +395,19 @@ class Ksp2TaskTest {
     assertThat(invokerClass).isNotSameInstanceAs(workerInvoker)
     assertThat(Ksp2EntryPoint::class.java.isAssignableFrom(invokerClass)).isTrue()
   }
+
+  /** Links [link] to [target], as sandboxes stage inputs; skips the test without link support. */
+  private fun symlink(
+    link: Path,
+    target: Path,
+  ): Path =
+    try {
+      Files.createSymbolicLink(link, target)
+    } catch (e: IOException) {
+      assumeNoException(e)
+      throw e
+    } catch (e: UnsupportedOperationException) {
+      assumeNoException(e)
+      throw e
+    }
 }
