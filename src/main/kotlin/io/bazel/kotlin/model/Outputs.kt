@@ -2,6 +2,7 @@ package io.bazel.kotlin.model
 
 data class Outputs(
   val jar: String = "",
+  val uninstrumentedJar: String = "",
   val jdeps: String = "",
   val srcjar: String = "",
   val abijar: String = "",
@@ -22,6 +23,7 @@ data class Outputs(
     model: Outputs = Outputs(),
   ) {
     var jar = model.jar
+    var uninstrumentedJar = model.uninstrumentedJar
     var jdeps = model.jdeps
     var srcjar = model.srcjar
     var abijar = model.abijar
@@ -32,6 +34,8 @@ data class Outputs(
     var generatedKspClassesJar = model.generatedKspClassesJar
 
     fun jar(value: String) = apply { jar = value }
+
+    fun uninstrumentedJar(value: String) = apply { uninstrumentedJar = value }
 
     fun jdeps(value: String) = apply { jdeps = value }
 
@@ -52,6 +56,7 @@ data class Outputs(
     fun build(): Outputs =
       Outputs(
         jar = jar,
+        uninstrumentedJar = uninstrumentedJar,
         jdeps = jdeps,
         srcjar = srcjar,
         abijar = abijar,

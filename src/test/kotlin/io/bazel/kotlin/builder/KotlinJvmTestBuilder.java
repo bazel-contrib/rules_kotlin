@@ -309,6 +309,11 @@ public final class KotlinJvmTestBuilder extends KotlinAbstractTestBuilder<JvmCom
             return this;
         }
 
+        public TaskBuilder outputUninstrumentedJar() {
+            outputs.uninstrumentedJar(instanceRoot().resolve("uninstrumented.jar").toAbsolutePath().toString());
+            return this;
+        }
+
         public TaskBuilder outputJdeps() {
             outputs.jdeps(instanceRoot().resolve("jdeps_file.jdeps").toAbsolutePath().toString());
             return this;

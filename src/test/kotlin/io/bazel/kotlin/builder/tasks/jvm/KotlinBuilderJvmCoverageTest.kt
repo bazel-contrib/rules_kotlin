@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import java.nio.file.Files
 import java.util.function.Consumer
+import java.util.zip.ZipFile
 
 @RunWith(JUnit4::class)
 class KotlinBuilderJvmCoverageTest {
@@ -73,6 +74,34 @@ class KotlinBuilderJvmCoverageTest {
     ctx.assertFilesExist(DirectoryType.COVERAGE_METADATA, "something/AnotherKotlinClass.class.uninstrumented")
     ctx.assertFilesExist(DirectoryType.COVERAGE_METADATA, "jar_file.jar-paths-for-coverage.txt")
   }
+
+  @Test
+  fun `instruments only the runtime jar`() {
+    ctx.runCompileTask(Consumer { c: KotlinJvmTestBuilder.TaskBuilder ->
+      c.addSource("KotlinClass.kt",
+        """
+            package something
+
+            class KotlinClass
+          """)
+      c.outputJar()
+      c.outputUninstrumentedJar()
+      c.compileKotlin()
+      c.coverage()
+      c.outputJdeps()
+    })
+    val outputs = ctx.buildTask().outputs
+
+    assertThat(classBytes(outputs.jar)).contains("jacocoInit")
+    assertThat(classBytes(outputs.uninstrumentedJar)).doesNotContain("jacocoInit")
+  }
+
+  private fun classBytes(jar: String): String =
+    ZipFile(jar).use { zip ->
+      zip.getInputStream(zip.getEntry("something/KotlinClass.class")).use {
+        String(it.readBytes(), Charsets.ISO_8859_1)
+      }
+    }
 
   @Test
   fun `maps sources outside their package directory to the package`() {

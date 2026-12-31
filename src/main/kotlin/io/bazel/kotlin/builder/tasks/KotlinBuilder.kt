@@ -62,6 +62,7 @@ class KotlinBuilder(
       // A JSON value: the plugin classpaths in it are resolved when it is parsed.
       PLUGINS_PAYLOAD("--plugins_payload"),
       OUTPUT("--output", isPath = true),
+      UNINSTRUMENTED_JAR("--uninstrumented_jar", isPath = true),
       RULE_KIND("--rule_kind"),
       MODULE_NAME("--kotlin_module_name"),
       PASSTHROUGH_FLAGS("--kotlin_passthrough_flags"),
@@ -269,6 +270,8 @@ class KotlinBuilder(
       }
       outputs {
         jar = argMap.optionalSingle(KotlinBuilderFlags.OUTPUT).orEmpty()
+        uninstrumentedJar =
+          argMap.optionalSingle(KotlinBuilderFlags.UNINSTRUMENTED_JAR).orEmpty()
         srcjar = argMap.optionalSingle(KotlinBuilderFlags.OUTPUT_SRCJAR).orEmpty()
         jdeps = argMap.optionalSingle(KotlinBuilderFlags.OUTPUT_JDEPS).orEmpty()
         generatedJavaSrcJar =

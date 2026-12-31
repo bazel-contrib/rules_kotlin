@@ -14,6 +14,10 @@ import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 
 internal fun JvmCompilationTask.createCoverageInstrumentedJar() {
+  if (outputs.uninstrumentedJar.isNotEmpty()) {
+    createOutputJar(outputs.uninstrumentedJar)
+  }
+
   val instrumentedClassesDirectory = Paths.get(directories.coverageMetadataClasses)
   Files.createDirectories(instrumentedClassesDirectory)
 

@@ -44,9 +44,9 @@ internal fun JvmCompilationTask.preProcessingSteps(
 /**
  * Produce the primary output jar.
  */
-internal fun JvmCompilationTask.createOutputJar() =
+internal fun JvmCompilationTask.createOutputJar(path: String = outputs.jar) =
   JarCreator(
-    path = Paths.get(outputs.jar),
+    path = Paths.get(path),
     normalize = true,
     verbose = false,
   ).also {
