@@ -55,6 +55,7 @@ bool_flag(
 bool_flag(
     name = "experimental_build_tools_api",
     build_setting_default = False,
+    scope = "universal",  # Exec-configured plugins must use the same compiler as their consumers.
     visibility = ["//visibility:public"],
 )
 
