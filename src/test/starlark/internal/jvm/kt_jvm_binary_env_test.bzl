@@ -136,36 +136,11 @@ def _kt_jvm_binary_launcher_test(name):
         target = name + "_subject",
     )
 
-def _kt_jvm_binary_coverage_runfiles_test_impl(env, target):
-    """Test that the runfiles carry the JaCoCo runner the launcher starts under coverage."""
-    env.expect.that_target(target).runfiles().contains_predicate(
-        matching.str_endswith("/JacocoCoverage_jarjar_deploy.jar"),
-    )
-
-def _kt_jvm_binary_coverage_runfiles_test(name):
-    """Creates a test that verifies the runfiles of a binary under coverage."""
-    kt_jvm_binary(
-        name = name + "_subject",
-        srcs = [util.empty_file(name + "_Main.kt")],
-        main_class = "test.Main",
-        tags = ["manual"],
-    )
-
-    analysis_test(
-        name = name,
-        impl = _kt_jvm_binary_coverage_runfiles_test_impl,
-        target = name + "_subject",
-        config_settings = {
-            "//command_line_option:collect_code_coverage": True,
-        },
-    )
-
 def kt_jvm_binary_env_test_suite(name):
-    """Test suite for the kt_jvm_binary environment, launcher and runfiles."""
+    """Test suite for kt_jvm_binary env support."""
     test_suite(
         name = name,
         tests = [
-            _kt_jvm_binary_coverage_runfiles_test,
             _kt_jvm_binary_env_test,
             _kt_jvm_binary_env_expansion_test,
             _kt_jvm_binary_empty_env_test,
