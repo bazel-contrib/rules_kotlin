@@ -13,6 +13,7 @@
 # limitations under the License.
 """kt_jvm_binary rule and implementation."""
 
+load("//kotlin/internal:defs.bzl", _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE")
 load("//kotlin/internal/jvm:attrs.bzl", _attrs = "attrs")
 load(
     "//kotlin/internal/jvm:common.bzl",
@@ -24,6 +25,10 @@ load(
     _prepare_processor = "prepare_processor",
     _process_deps = "process_deps",
     _write_launcher_action = "write_launcher_action",
+)
+load(
+    "//kotlin/internal/jvm:kover.bzl",
+    _is_kover_enabled = "is_kover_enabled",
 )
 load(
     "//kotlin/internal/jvm:rule.bzl",
@@ -60,6 +65,10 @@ def _process_binary_launcher(context):
         jvm_flags,
     )
 
+    coverage_runfiles = depset()
+    if ctx.configuration.coverage_enabled and not _is_kover_enabled(ctx):
+        coverage_runfiles = ctx.toolchains[_TOOLCHAIN_TYPE].jacocorunner.files
+
     # Java runtime files are needed in runfiles for the (Windows) launcher.
     java_runtime = ctx.toolchains["@bazel_tools//tools/jdk:runtime_toolchain_type"].java_runtime
     return _ProviderInfo(
@@ -68,7 +77,7 @@ def _process_binary_launcher(context):
             executable = launcher_result.executable,
             transitive_files = depset(
                 order = "default",
-                transitive = [providers.java.transitive_runtime_jars, java_runtime.files],
+                transitive = [providers.java.transitive_runtime_jars, java_runtime.files, coverage_runfiles],
             ),
         ),
         runfiles = None,
