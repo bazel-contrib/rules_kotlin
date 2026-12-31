@@ -18,6 +18,7 @@ test_suite(
         ":convert_tests",
         ":ktlint_fix_runfiles_tests",
         ":resource_strip_prefix_tests",
+        "//src/test/starlark/internal/lint:ktlint_windows_shell_tests",
         "//src/test/starlark/ksp:ksp_tests",
     ],
 )

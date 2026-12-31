@@ -1,3 +1,38 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_java//java/toolchains:java_runtime.bzl", "java_runtime")
 load(":ktlint_fix_runfiles_test.bzl", "ktlint_fix_runfiles_test_suite")
+load(":ktlint_windows_shell_test.bzl", "ktlint_windows_shell_test_suite", "shell_file_toolchain")
 
 ktlint_fix_runfiles_test_suite(name = "ktlint_fix_runfiles_tests")
+
+ktlint_windows_shell_test_suite(name = "ktlint_windows_shell_tests")
+
+write_file(
+    name = "fake_bash",
+    out = "fake_bash.exe",
+    content = [],
+)
+
+shell_file_toolchain(
+    name = "shell_file",
+    shell = ":fake_bash",
+)
+
+toolchain(
+    name = "shell_file_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":shell_file",
+    toolchain_type = "@bazel_tools//tools/sh:toolchain_type",
+)
+
+java_runtime(
+    name = "stub_windows_java_runtime",
+    java_home = "C:/stub_jdk",
+)
+
+toolchain(
+    name = "stub_windows_java_runtime_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":stub_windows_java_runtime",
+    toolchain_type = "@bazel_tools//tools/jdk:runtime_toolchain_type",
+)
