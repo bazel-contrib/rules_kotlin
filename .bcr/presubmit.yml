@@ -1,6 +1,6 @@
 matrix:
   platform: ["macos_arm64", "ubuntu2004"]
-  bazel: ["8.x", "9.x"]
+  bazel: ["8.x", "9.x", "10.0.0-pre.20261006.3"]
 tasks:
   verify_targets:
     name: "Verify build targets"

@@ -2,10 +2,17 @@
 Collection of utility functions for the action subject
 """
 
+def _failure_message(failure):
+    # Bazel 10 reports fail() with "Error:" instead of "Error in fail:".
+    for prefix in ("Error in fail:", "Error:"):
+        if prefix in failure:
+            return failure.partition(prefix)[2].strip()
+    return failure
+
 def fail_messages_in(target_subject):
     return target_subject.failures().transform(
         desc = "failure.message",
-        map_each = lambda f: f.partition("Error in fail:")[2].strip() if "Error in fail:" in f else f,
+        map_each = _failure_message,
     )
 
 def flags_and_values_of(action_subject):
