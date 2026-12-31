@@ -96,12 +96,6 @@ def _get_associates(ctx, toolchains, associates):
             abi_jar_set = _sets.union(abi_jar_set, jar_bundle.abi_jars_set)
             module_names.append(a[_KtJvmInfo].module_name)
             java_infos.append(_java_info(a))
-        module_names = _sets.to_list(_sets.make(module_names))
-
-        if len(module_names) > 1:
-            fail("Dependencies from several different kotlin modules cannot be associated. " +
-                 "Associates can see each other's \"internal\" members, and so must only be " +
-                 "used with other targets in the same module: \n%s" % module_names)
         if len(module_names) < 1:
             # This should be impossible
             fail("Error in rules - a KtJvmInfo was found which did not have a module_name")

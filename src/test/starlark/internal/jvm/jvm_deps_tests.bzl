@@ -28,7 +28,7 @@ def _setup(env, target):
         output_jar = _file(env.ctx.attr.associate_jar2),
     )
 
-    # More than 1 associate should be allowed if they resolve to the same module
+    # A target can have more than one associate
     associate_deps = [
         {
             JavaInfo: associate_deps_java_info,
