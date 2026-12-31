@@ -50,6 +50,8 @@ Generated API documentation is available at
 # Quick Guide
 
 ## Installation
+rules_kotlin requires Bazel 8.6.0 or newer with Bzlmod enabled.
+
 Add rules_kotlin to `MODULE.bazel`. Pick a version from the
 [releases page](https://github.com/bazel-contrib/rules_kotlin/releases):
 

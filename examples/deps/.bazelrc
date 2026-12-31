@@ -1,6 +1,5 @@
 common --java_runtime_version=remotejdk_21
 common --tool_java_runtime_version=remotejdk_21
-common --incompatible_enable_android_toolchain_resolution # Required for bazel 7
 common --android_platforms=//:arm64-v8a
 common --toolchain_resolution_debug=.*
 

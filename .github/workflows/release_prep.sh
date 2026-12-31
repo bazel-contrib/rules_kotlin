@@ -18,7 +18,7 @@ cat > release_notes.txt << EOF
 
 ## Setup
 
-rules_kotlin requires Bzlmod. Add to your \`MODULE.bazel\` file:
+rules_kotlin requires Bazel 8.6.0 or newer with Bzlmod enabled. Add to your \`MODULE.bazel\` file:
 
 \`\`\`starlark
 bazel_dep(name = "rules_kotlin", version = "${TAG:1}")
