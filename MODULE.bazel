@@ -16,7 +16,7 @@ bazel_dep(name = "platforms", version = "0.0.11")
 bazel_dep(name = "bazel_skylib", version = "1.8.2")
 bazel_dep(name = "rules_java", version = "8.9.0")
 bazel_dep(name = "rules_license", version = "1.0.0")
-bazel_dep(name = "rules_android", version = "0.8.2")
+bazel_dep(name = "rules_android", version = "0.8.3")
 
 remote_android_extensions = use_extension(
     "@rules_android//bzlmod_extensions:android_extensions.bzl",
@@ -82,7 +82,7 @@ register_toolchains("//kotlin:default_toolchain")
 # TODO(bencodes) A bunch of these dependencies need to be marked as dev_dependencies but before we can do that
 # we need to sort out a few cases around how these rules are consumed in various ways.
 
-bazel_dep(name = "rules_jvm_external", version = "7.1")
+bazel_dep(name = "rules_jvm_external", version = "7.3")
 
 bazel_dep(name = "bazel_ci_rules", version = "2.1.2", dev_dependency = True)
 
