@@ -38,8 +38,16 @@ message PluginInputs {
 
   // A single key/value option passed to a compiler plugin.
   message PluginOption {
+    message Segment {
+      oneof kind {
+        string literal = 1;
+        string path = 2;
+      }
+    }
+
     string key = 1;
     string value = 2;
+    repeated Segment segments = 3;
   }
 
   // One compiler plugin and the phases it runs in.

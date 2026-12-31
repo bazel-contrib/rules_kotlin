@@ -22,6 +22,9 @@ import io.bazel.kotlin.model.Plugin
 import io.bazel.kotlin.model.PluginInputs
 import io.bazel.kotlin.model.PluginOption
 import io.bazel.kotlin.model.PluginPhase
+import io.bazel.worker.resolveRequestPath
+import java.nio.file.Path
+import java.nio.file.Paths
 
 /**
  * Decodes the `--plugins_payload` JSON wire schema into the hand-written
@@ -38,7 +41,11 @@ object PluginsPayloadParser {
    *   [InvalidProtocolBufferException] is chained as the cause.
    */
   @JvmStatic
-  fun parse(json: String): List<Plugin> {
+  @JvmOverloads
+  fun parse(
+    json: String,
+    sandboxDir: Path = Paths.get(""),
+  ): List<Plugin> {
     val builder = PluginInputs.newBuilder()
     try {
       JsonFormat.parser().ignoringUnknownFields().merge(json, builder)
@@ -49,17 +56,28 @@ object PluginsPayloadParser {
       Plugin
         .builder()
         .id(plugin.id)
-        .classpathList(plugin.classpathList)
+        .classpathList(plugin.classpathList.map(sandboxDir::resolveRequestPath))
         .optionsList(
           plugin.optionsList.map {
             PluginOption
               .builder()
               .key(it.key)
-              .value(it.value)
+              .value(it.resolveValue(sandboxDir))
               .build()
           },
         ).phasesList(plugin.phasesList.map(::mapPhase))
         .build()
+    }
+  }
+
+  private fun PluginInputs.PluginOption.resolveValue(sandboxDir: Path): String {
+    if (!sandboxDir.isAbsolute || segmentsCount == 0) return value
+    return segmentsList.joinToString("") { part ->
+      when {
+        part.hasPath() -> sandboxDir.resolveRequestPath(part.path)
+        part.hasLiteral() -> part.literal
+        else -> error("Empty compiler plugin option segment")
+      }
     }
   }
 

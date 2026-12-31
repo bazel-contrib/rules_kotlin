@@ -296,8 +296,7 @@ class KotlinBuilder(
           argMap
             .optional(KotlinBuilderFlags.PLUGINS_PAYLOAD)
             ?.singleOrNull()
-            ?.let(PluginsPayloadParser::parse)
-            ?.map { it.copy(classpathList = it.classpathList.map(sandboxDir::resolveRequestPath)) }
+            ?.let { PluginsPayloadParser.parse(it, sandboxDir) }
             .orEmpty()
 
         // Expand structured plugins into the legacy per-phase compiler arguments.

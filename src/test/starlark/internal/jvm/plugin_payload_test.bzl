@@ -62,12 +62,18 @@ def _plugins_payload_json_encodes_edge_options_test_impl(ctx):
 
     # A value-less option must encode with an empty value (the worker re-emits it as a bare
     # "id:key" argument), and a value containing '=' must survive whole.
+    mapped = struct(path = "bazel-out/cfg/bin/config")
     plugin = struct(
         id = "plugin.edge",
         classpath = depset([struct(path = "p.jar")]),
         options = [
             struct(key = "flagOnly", value = ""),
             struct(key = "k", value = "a=b"),
+            struct(
+                key = "config",
+                value = "in=bazel-out/original/bin/config",
+                segments = ["in=", struct(file = mapped, path = "bazel-out/original/bin/config")],
+            ),
         ],
         phases = ["compile"],
     )
@@ -76,7 +82,15 @@ def _plugins_payload_json_encodes_edge_options_test_impl(ctx):
 
     asserts.equals(
         env,
-        [{"key": "flagOnly", "value": ""}, {"key": "k", "value": "a=b"}],
+        [
+            {"key": "flagOnly", "value": ""},
+            {"key": "k", "value": "a=b"},
+            {
+                "key": "config",
+                "segments": [{"literal": "in="}, {"path": mapped.path}],
+                "value": "in=" + mapped.path,
+            },
+        ],
         decoded["plugins"][0]["options"],
     )
 
