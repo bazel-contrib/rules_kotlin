@@ -89,7 +89,12 @@ class KotlinBuilderSandboxTest {
       "--plugins_payload",
       // One line: each line of the flagfile is an argument.
       """{"plugins": [{"id": "p", "classpath": ["external/p/p.jar"], """ +
-        """"phases": ["PLUGIN_PHASE_COMPILE"]}]}""",
+        """"options": [{"key":"stabilityConfigurationPath","value":"./stability.conf",""" +
+        """"segments":[{"path":"stability.conf"}]},""" +
+        """{"key":"literal","value":"./stability.conf"},""" +
+        """{"key":"files","segments":[{"literal":"in="},{"path":"pkg/a file"},""" +
+        """{"literal":" "},{"path":"pkg/b"}]}],""" +
+        """"phases": ["PLUGIN_PHASE_COMPILE", "PLUGIN_PHASE_STUBS"]}]}""",
       "--btapi_impl_classpath",
       "external/btapi/impl.jar",
       "external/btapi/compiler.jar",
@@ -151,6 +156,13 @@ class KotlinBuilderSandboxTest {
       assertThat(pluginsList.single().classpathList)
         .containsExactly(sandbox.file("external/p/p.jar"))
       assertThat(compilerPluginClasspathList).containsExactly(sandbox.file("external/p/p.jar"))
+      assertThat(compilerPluginOptionsList)
+        .containsExactly(
+          "p:stabilityConfigurationPath=${sandbox.file("stability.conf")}",
+          "p:literal=./stability.conf",
+          "p:files=in=${sandbox.file("pkg/a file")} ${sandbox.file("pkg/b")}",
+        ).inOrder()
+      assertThat(stubsPluginOptionsList).isEqualTo(compilerPluginOptionsList)
     }
     assertThat(task.outputs.jar).isEqualTo(sandbox.file("bazel-out/bin/lib-kt.jar"))
     assertThat(task.outputs.jdeps).isEqualTo(sandbox.file(jdeps))

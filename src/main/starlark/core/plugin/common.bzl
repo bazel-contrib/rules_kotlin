@@ -11,7 +11,7 @@ def _resolve_plugin_cfg(info, options, deps, expand_location, data = depset()):
         info: KtCompilerPluginInfo of the plugin configuration.
         options: Dict[str, List[str]] of options from kt_plugin_cfg
         deps: List[Target] from kt_plugin_cfg
-        expand_location: Callable[str]str to expand any target references, from ctx.expand_location
+        expand_location: Expands locations to a string, or to file references with as_files = True.
         data: Depset[File] from kt_plugin_cfg: the data files and the runfiles of the data targets.
     Return:
         List[Provider] of providers.
@@ -40,13 +40,30 @@ def _merge_plugin_cfgs(info, cfgs):
         data = depset(transitive = [cfg.data for cfg in cfgs]),
     )
 
+def _option_segments(value, expand_location):
+    # Keep Files until Args expansion so Bazel can map generated paths.
+    chunks = value.split("$(")
+    parts = [chunks[0]] if chunks[0] else []
+    for chunk in chunks[1:]:
+        expr, end, tail = chunk.partition(")")
+        if not end or not (expr.startswith("location ") or expr.startswith("locations ")):
+            parts.append(expand_location("$(" + chunk))
+            continue
+        for i, location in enumerate(expand_location("$(" + expr + ")", as_files = True)):
+            if i:
+                parts.append(" ")
+            parts.append(location)
+        if tail:
+            parts.append(tail)
+    return parts
+
 def _resolve_plugin_options(string_list_dict, expand_location):
     """
     Resolves plugin options from a string dict to a dict of strings.
 
     Args:
         string_list_dict: a dict of list[string].
-        expand_location:
+        expand_location: Expands locations to a string, or to file references with as_files = True.
     Returns:
         list of KtCompilerPluginOption
     """
@@ -57,6 +74,7 @@ def _resolve_plugin_options(string_list_dict, expand_location):
                 fail("kotlin compiler option keys cannot contain the = symbol")
             options.append(KtCompilerPluginOption(
                 key = k,
+                segments = _option_segments(v, expand_location) if "$(location" in v else [],
                 value = expand_location(v) if v else "",
             ))
     return options

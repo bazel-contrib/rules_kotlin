@@ -865,8 +865,8 @@ def _test_compile_configuration_data(test):
             "want_payload_plugins": [
                 "id=test.stub classpath=[{n}_plugin.jar] ".format(n = test.name) +
                 "phases=[PLUGIN_PHASE_COMPILE,PLUGIN_PHASE_STUBS] " +
-                "options=[pluginConfiguration=src/test/starlark/core/plugin/plugin.conf," +
-                "configurationPath=src/test/starlark/core/plugin/cfg.conf]",
+                "options=[pluginConfiguration=path(src/test/starlark/core/plugin/plugin.conf)," +
+                "configurationPath=path(src/test/starlark/core/plugin/cfg.conf)]",
             ],
         },
         attrs = {
@@ -952,7 +952,7 @@ def _test_compile_configuration_data_runfiles(test):
     plugin_files = test.have(
         native.filegroup,
         name = "plugin_files",
-        srcs = ["plugin.conf"],
+        srcs = ["plugin.conf", "cfg.conf"],
         data = [plugin_runfile],
     )
     cfg_runfile = test.artifact(
@@ -971,7 +971,8 @@ def _test_compile_configuration_data_runfiles(test):
         id = "test.stub",
         data = [plugin_files],
         options = {
-            "pluginConfiguration": ["$(location %s)" % plugin_files],
+            "literal": ["src/test/starlark/core/plugin/plugin.conf"],
+            "pluginConfiguration": ["in=$(locations %s);end" % plugin_files],
         },
         deps = [
             test.have(
@@ -1028,8 +1029,10 @@ def _test_compile_configuration_data_runfiles(test):
             "want_payload_plugins": [
                 "id=test.stub classpath=[{n}_plugin.jar] ".format(n = test.name) +
                 "phases=[PLUGIN_PHASE_COMPILE,PLUGIN_PHASE_STUBS] " +
-                "options=[pluginConfiguration=src/test/starlark/core/plugin/plugin.conf," +
-                "configurationPath=src/test/starlark/core/plugin/cfg.conf]",
+                "options=[literal=src/test/starlark/core/plugin/plugin.conf," +
+                "pluginConfiguration=in=path(src/test/starlark/core/plugin/cfg.conf) " +
+                "path(src/test/starlark/core/plugin/plugin.conf);end," +
+                "configurationPath=path(src/test/starlark/core/plugin/cfg.conf)]",
             ],
         },
         attrs = {

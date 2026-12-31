@@ -102,7 +102,18 @@ def _reshaded_classpath(classpath, infos, field):
     return depset([copy_of.get(jar, jar) for jar in classpath.to_list()])
 
 def _expand_location_with_data_deps(ctx):
-    return lambda targets: ctx.expand_location(targets, ctx.attr.data)
+    files = {f.path: f for f in ctx.files.data}
+    return lambda value, as_files = False: (
+        _location_files(ctx, files, value) if as_files else ctx.expand_location(value, ctx.attr.data)
+    )
+
+def _location_files(ctx, files, expression):
+    # Let Bazel select the outputs and undo its shell quoting before looking them up.
+    locations = []
+    for path in ctx.tokenize(ctx.expand_location(expression, ctx.attr.data)):
+        path = path.removeprefix("./")
+        locations.append(struct(file = files.get(path), path = path))
+    return locations
 
 def _data_files(ctx):
     """The files the data attribute names and the runfiles of the targets it names."""

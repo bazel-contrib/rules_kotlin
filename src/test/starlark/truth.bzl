@@ -18,6 +18,14 @@ def payload_plugins_of(action_subject):
         loop = _action_subject_parse_payload_plugins,
     )
 
+def _plugin_option_value(option):
+    if not option.get("segments"):
+        return option["value"]
+    return "".join([
+        "path(%s)" % part["path"] if "path" in part else part["literal"]
+        for part in option["segments"]
+    ])
+
 def _action_subject_parse_payload_plugins(argv):
     if argv == None:
         return []
@@ -33,7 +41,7 @@ def _action_subject_parse_payload_plugins(argv):
             id = plugin["id"],
             classpath = ",".join([entry.rsplit("/", 1)[-1] for entry in plugin["classpath"]]),
             phases = ",".join(plugin["phases"]),
-            options = ",".join(["%s=%s" % (o["key"], o["value"]) for o in plugin["options"]]),
+            options = ",".join(["%s=%s" % (o["key"], _plugin_option_value(o)) for o in plugin["options"]]),
         )
         for plugin in json.decode(payload)["plugins"]
     ]

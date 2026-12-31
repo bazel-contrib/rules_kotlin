@@ -59,6 +59,21 @@ class PluginsPayloadParserTest {
   }
 
   @Test
+  fun `keeps the original location expansion outside a sandbox`() {
+    val plugin =
+      PluginsPayloadParser.parse(
+        """
+        {"plugins": [{"id": "p", "options": [{
+          "key": "config",
+          "value": "./stability.conf",
+          "segments": [{"path": "stability.conf"}]
+        }]}]}
+        """.trimIndent(),
+      ).single()
+    assertThat(plugin.optionsList.single().value).isEqualTo("./stability.conf")
+  }
+
+  @Test
   fun `ignores unknown json fields`() {
     val plugins =
       PluginsPayloadParser.parse(

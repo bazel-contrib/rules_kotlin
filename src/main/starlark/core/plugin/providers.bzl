@@ -5,6 +5,7 @@ KtCompilerPluginOption = provider(
     doc = "A single id/value option passed to a Kotlin compiler plugin.",
     fields = {
         "key": "The option key.",
+        "segments": "Literal strings and location references (file, path) in option order.",
         "value": "The option value.",
     },
 )
