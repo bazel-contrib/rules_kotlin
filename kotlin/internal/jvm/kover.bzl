@@ -254,11 +254,14 @@ def create_kover_lcov_launcher(ctx, providers):
         },
         is_executable = True,
     )
+
+    # This replaces the compile's InstrumentedFilesInfo, so keep the test's own class JAR for the CLI.
+    own_jar = [ctx.outputs.jar] if ctx.coverage_instrumented() else []
     instrumented_files = coverage_common.instrumented_files_info(
         ctx,
         source_attributes = ["srcs"],
         dependency_attributes = ["associates", "deps", "exports", "runtime_deps", "data"],
         extensions = ["kt", "java"],
-        metadata_files = [cli, report_args],
+        metadata_files = [cli, report_args] + own_jar,
     )
     return child, depset([child, agent]), instrumented_files
