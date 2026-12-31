@@ -645,6 +645,9 @@ def btapi_runtime_worker_args(runtime):
         ("--internal_jdeps_gen_classpath", runtime.jdeps_gen),
     ]
 
+def _is_jacoco_instrumented(ctx):
+    return ctx.coverage_instrumented() and not _is_kover_enabled(ctx)
+
 # payload: the single args.add_all item, a struct(plugins = ...) carrying the list of compiler plugins
 def _plugins_payload_to_json(payload):
     return _plugin_payload.plugins_payload_json(payload.plugins)
@@ -747,7 +750,7 @@ def _run_kt_builder_action(
     args.add_all("--source_jars", srcs.src_jars + generated_src_jars, omit_if_empty = True)
     args.add_all("--deps_artifacts", deps_artifacts, omit_if_empty = True)
     args.add_all("--kotlin_friend_paths", compile_deps.associate_jars, omit_if_empty = True)
-    args.add("--instrument_coverage", ctx.coverage_instrumented() and not _is_kover_enabled(ctx))
+    args.add("--instrument_coverage", _is_jacoco_instrumented(ctx))
 
     # Collect and prepare plugin descriptor for the worker.
     args.add_all(
@@ -1003,6 +1006,13 @@ def _run_remaining_compile(prep, kapt_result, ksp_result):
             kt_action_outputs = {
                 "abi_jar": kt_compile_jar,
                 "output": kt_runtime_jar,
+            }
+        elif _is_jacoco_instrumented(ctx):
+            # kotlinc can't inline functions from instrumented classes.
+            kt_compile_jar = ctx.actions.declare_file(ctx.label.name + "-kt-uninstrumented.jar")
+            kt_action_outputs = {
+                "output": kt_runtime_jar,
+                "uninstrumented_jar": kt_compile_jar,
             }
         else:
             kt_compile_jar = kt_runtime_jar

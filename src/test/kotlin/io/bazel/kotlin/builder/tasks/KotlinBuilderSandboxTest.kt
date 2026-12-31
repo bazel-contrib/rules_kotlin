@@ -63,6 +63,8 @@ class KotlinBuilderSandboxTest {
       "ap.Processor",
       "--output",
       "bazel-out/bin/lib-kt.jar",
+      "--uninstrumented_jar",
+      "bazel-out/bin/lib-kt-uninstrumented.jar",
       "--kotlin_output_jdeps",
       jdeps,
       "--kotlin_friend_paths",
@@ -153,6 +155,8 @@ class KotlinBuilderSandboxTest {
       assertThat(compilerPluginClasspathList).containsExactly(sandbox.file("external/p/p.jar"))
     }
     assertThat(task.outputs.jar).isEqualTo(sandbox.file("bazel-out/bin/lib-kt.jar"))
+    assertThat(task.outputs.uninstrumentedJar)
+      .isEqualTo(sandbox.file("bazel-out/bin/lib-kt-uninstrumented.jar"))
     assertThat(task.outputs.jdeps).isEqualTo(sandbox.file(jdeps))
     assertThat(task.info.friendPathsList).containsExactly(sandbox.file("bazel-out/bin/friend.jar"))
     assertThat(task.info.label).isEqualTo("//pkg:lib")
