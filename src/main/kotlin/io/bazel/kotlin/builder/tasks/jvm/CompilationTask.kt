@@ -26,6 +26,7 @@ import io.bazel.kotlin.builder.tasks.jvm.JDepsGenerator.writeJdeps
 import io.bazel.kotlin.builder.toolchain.CompilationTaskContext
 import io.bazel.kotlin.builder.toolchain.KotlinToolchain
 import io.bazel.kotlin.model.JvmCompilationTask
+import io.bazel.worker.resolveRequestPath
 import java.io.BufferedInputStream
 import java.io.File
 import java.nio.file.Files.isDirectory
@@ -44,7 +45,11 @@ fun JvmCompilationTask.codeGenArgs(): CompilationArgs =
       "-Xfriend-paths=${it.joinToString(X_FRIENDS_PATH_SEPARATOR)}"
     }.values(info.passthroughFlagsList)
 
-fun JvmCompilationTask.baseArgs(): CompilationArgs {
+/**
+ * @param sandboxDir the directory the request's paths are relative to: the jdeps of the
+ *   dependencies name their jars as the request does.
+ */
+fun JvmCompilationTask.baseArgs(sandboxDir: Path): CompilationArgs {
   val classpath =
     when (info.reducedClasspathMode) {
       "KOTLINBUILDER_REDUCED" -> {
@@ -54,7 +59,7 @@ fun JvmCompilationTask.baseArgs(): CompilationArgs {
             val deps = Deps.Dependencies.parseFrom(it)
             deps.dependencyList.forEach { dep ->
               if (dep.kind == Deps.Dependency.Kind.EXPLICIT) {
-                transitiveDepsForCompile.add(dep.path)
+                transitiveDepsForCompile.add(sandboxDir.resolveRequestPath(dep.path))
               }
             }
           }
@@ -114,7 +119,7 @@ private fun JvmCompilationTask.runKaptPlugin(
   return context.execute("kapt (${inputs.processorsList.joinToString(", ")})") {
     val sources = (inputs.kotlinSourcesList + inputs.javaSourcesList).toTypedArray()
     // The pre-pass takes the friend paths and the pass-through flags of the main compile.
-    baseArgs()
+    baseArgs(context.sandboxDir)
       .plus(codeGenArgs())
       .plus(
         plugins(
@@ -148,7 +153,7 @@ private fun JvmCompilationTask.runKaptPlugin(
 fun JvmCompilationTask.compileKotlin(
   context: CompilationTaskContext,
   compiler: KotlinToolchain.KotlincInvoker,
-  args: CompilationArgs = baseArgs(),
+  args: CompilationArgs = baseArgs(context.sandboxDir),
   printOnFail: Boolean = true,
 ): List<String> {
   if (inputs.kotlinSourcesList.isEmpty()) {
