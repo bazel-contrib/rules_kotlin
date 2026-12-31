@@ -13,12 +13,10 @@ build:android_worker \
   --worker_max_instances=auto \
   --worker_multiplex \
   --worker_max_multiplex_instances=auto \
-  --persistent_multiplex_android_tools \
-  --persistent_android_dex_desugar \
-  --persistent_multiplex_android_dex_desugar \
-  --persistent_android_resource_processor \
   --internal_persistent_busybox_tools \
-  --experimental_persistent_aar_extractor \
+  --internal_persistent_multiplex_busybox_tools \
+  --internal_persistent_android_dex_desugar \
+  --internal_persistent_multiplex_android_dex_desugar \
   --remote_default_exec_properties=preserve-workspace=true \
   --strategy=Desugar=remote,worker \
   --strategy=Javac=remote,worker \
